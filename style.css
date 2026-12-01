@@ -558,3 +558,156 @@ dialog .qzq{margin:0 0 16px;font:600 19px/1.35 var(--f2),'Noto Sans Math','STIX 
 .qzres.ok{background:color-mix(in srgb,#22c55e 12%,transparent);border-color:color-mix(in srgb,#22c55e 45%,var(--line))}
 .qzres.bad{background:color-mix(in srgb,#ef4444 10%,transparent);border-color:color-mix(in srgb,#ef4444 45%,var(--line))}
 .qzres span{display:block;margin-top:6px;color:var(--mut);font-size:13px}
+
+/* ---------- Arreglos móvil / táctil ---------- */
+/* Tren: el título y las pistas quedan fijos; solo los vagones se deslizan (y el gesto no se pelea con el scroll de la página) */
+.train{overflow:hidden;overflow-x:hidden}
+.trkw{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:thin;margin:0 -2px;outline:none}
+.trkw::-webkit-scrollbar{height:6px}.trkw::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+.train .tov{display:none;margin:0 0 2px}.train.ov .tov{display:block}
+/* menos capas animadas: con muchos vagones el móvil iba a tirones */
+.wl,.rod{will-change:auto}
+@media (prefers-reduced-motion:reduce){.car,.wl,.rod,.pf,.trk::after{animation:none!important}}
+/* iOS hace zoom al enfocar campos con letra < 16px */
+input,select,textarea{font-size:16px}
+select{width:100%;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 70%,transparent);color:var(--ink)}
+/* sin retardo ni zoom por doble toque */
+html{touch-action:manipulation}
+body{min-height:100vh;min-height:100dvh}
+/* diálogos: no arrastran la página de fondo y siempre caben en pantalla */
+dialog{position:fixed;max-height:min(88vh,760px);max-height:min(88dvh,760px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+dialog .dx{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);color:var(--mut);font-size:14px;line-height:1;display:grid;place-items:center;background:color-mix(in srgb,var(--card) 70%,transparent)}
+dialog:has(.dx) h2:first-of-type,dialog:has(.dx) .qzs{padding-right:34px}
+
+/* ---------- Cosméticos (perfil) ---------- */
+.cosl{display:grid;gap:8px;margin-top:12px;transition:opacity .25s}
+.cosh{font:700 13px var(--f1);color:var(--mut)}
+.cosr{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,transparent)}
+.cosr.cu{border-color:var(--acc)}
+.cosr .n{flex:1;min-width:0}.cosr .n b{display:block}.cosr .n small{color:var(--mut);font-size:12.5px}
+.cosr .rkb{width:42px;height:42px;font-size:22px;border-radius:12px}
+.cosr.lk .rkb{filter:saturate(.25) brightness(.9);opacity:.7}
+.cosr .rks{flex:none;font-size:14px;color:var(--mut)}
+
+.cosr{width:100%;text-align:left;cursor:pointer}
+.cosr:disabled{cursor:default}
+.cosr.cu{background:color-mix(in srgb,var(--acc) 10%,var(--card));box-shadow:0 0 0 1px var(--acc)}
+.cosr.cu .rks{color:var(--acc);font-weight:700}
+.cosa{margin-top:10px;width:100%;font-size:13.5px}
+.cosa.on{border-color:var(--acc);color:var(--acc)}
+.cosh{margin-top:2px}
+
+/* ---------- Calendario de adviento ---------- */
+.tools .ib{position:relative;display:grid;place-items:center;background:var(--glass);border-color:var(--glass-b);box-shadow:var(--glass-s);color:var(--ink)}
+.tools .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tools .ib circle{fill:currentColor;stroke:none}
+.adp{margin:-6px 0 14px;color:var(--mut);font-size:13.5px;line-height:1.4}
+.adg7{display:grid;gap:6px}
+.adr{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.adc{position:relative;aspect-ratio:1;min-width:0;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 60%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1}
+.adc b{font:700 15px var(--f1)}
+.adc span{font-size:12px;min-height:14px}
+.adc.lk{opacity:.5}
+.adc.gift.lk{opacity:.8}.adc.gold.lk{opacity:.85}
+.adc.dn{background:color-mix(in srgb,#22c55e 16%,var(--card));border-color:color-mix(in srgb,#22c55e 55%,var(--line))}
+.adc.dn span{color:#16a34a;font-weight:700}
+.adc.td{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 35%,transparent)}
+.adc.gift{background:linear-gradient(135deg,color-mix(in srgb,#ec4899 22%,var(--card)),color-mix(in srgb,#8b5cf6 22%,var(--card)))}
+.adc.gold{background:linear-gradient(135deg,#fde047,#f59e0b);border-color:#f59e0b;color:#422006;grid-column:span 1}
+.adc.gold.lk{opacity:.6}
+.adc.sel{outline:2px solid var(--acc);outline-offset:1px}
+.adl{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin:10px 2px 0}
+.adl .gl{color:#d97706}
+.adm{margin-top:14px;padding:14px;border-radius:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,transparent)}
+.adt{display:flex;gap:12px;align-items:flex-start}
+.adt .ade{flex:none;font-size:26px;line-height:1.1}
+.adt b{display:block;font:700 16px var(--f1)}
+.adt small{display:block;color:var(--mut);margin-top:2px;font-size:13px;line-height:1.4}
+.adm .acts{margin-top:12px}
+.adm .acts button{width:100%;padding:12px 14px;border-radius:14px}
+.adg{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.adg.gold b{color:#d97706}
+
+/* ---------- Sombreros (cosmético): puestos sobre la foto de perfil, arriba a la izquierda ----------
+   El borde del gorro queda tangente a la circunferencia (punto a 45° arriba-izquierda) y tapa un poco la foto. */
+.av[data-hat]{overflow:visible}
+.av[data-hat]::before{content:'';position:absolute;left:-21%;top:-37%;width:89%;aspect-ratio:52/44;background:center/contain no-repeat;transform-origin:54% 65%;transform:rotate(-30deg);pointer-events:none;z-index:3}
+.av[data-hat=navidad]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M41.5 34C43 17 33 5 21 5 12 5 5.5 10.5 3.8 20.5c2.8 3.8 5 8.7 4.9 14.5Q25 20.5 41.5 34z' fill='%23e11d2e'/%3E%3Cpath d='M4.5 36Q24 21.5 43.5 36' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='4.8' cy='20' r='4.6' fill='%23fff'/%3E%3C/svg%3E")}
+.cosav{width:42px;height:42px;font-size:20px;margin:4px 0 0}
+.cosr.lk .cosav{opacity:.6}
+.adr2{color:#d97706!important;font-weight:600;margin-top:6px!important}
+
+/* ---------- Calendario de adviento: punto rojo, botón Reclamar y animación ---------- */
+.adot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#ef4444;border:2px solid var(--card);animation:advPulse 1.8s ease-out infinite;pointer-events:none}
+.adc.pd{border-color:color-mix(in srgb,#ef4444 55%,var(--line))}
+.adc.pop{animation:advCell .6s cubic-bezier(.34,1.56,.64,1)}
+#adv.pend::after{content:'';position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#ef4444;border:2px solid var(--card);animation:advPulse 1.8s ease-out infinite}
+.adpd{color:#ef4444}
+.adm .acts button.claim{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;background:linear-gradient(135deg,#ef4444,#f59e0b);box-shadow:0 10px 22px -10px rgba(239,68,68,.9);animation:advGlow 2s ease-in-out infinite}
+.adm .acts button.claim span{display:inline-block;transform-origin:50% 80%;animation:advWig 1.6s ease-in-out infinite}
+.adm .acts .adundo{background:none;border:0;box-shadow:none;color:var(--mut);font-size:12.5px;padding:10px 0 0;margin-top:2px;text-decoration:underline}
+.adok{text-align:center;padding:11px;border-radius:14px;font-weight:600;color:#16a34a;background:color-mix(in srgb,#22c55e 14%,transparent)}
+.ade.bnc{animation:advBounce 1.4s ease-in-out infinite}
+.advfx{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(8,10,24,.38);overflow:hidden;display:grid;place-items:center;color:var(--ink);pointer-events:none;animation:advFade .25s both}
+.advfx:not(:popover-open){display:none}
+.advfx.out{animation:advFadeOut .35s both}
+.advfx .rays{position:absolute;width:520px;height:520px;max-width:150vw;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.28) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 68%);mask:radial-gradient(circle,#000 0,transparent 68%);animation:advSpin 9s linear infinite}
+.advfx .cf{position:absolute;left:50%;top:46%;pointer-events:none}
+.advcard{position:relative;pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:26px 30px 22px;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.4);max-width:min(320px,86vw);animation:advPop .6s cubic-bezier(.34,1.56,.64,1) both}
+.advfx.gold .advcard{border-color:#f59e0b;box-shadow:0 30px 80px rgba(245,158,11,.45)}
+.advcard b{font:800 19px var(--f1)}
+.advcard small{color:var(--mut);font-size:13.5px;line-height:1.4}
+.advem{font-size:64px;line-height:1;transform-origin:50% 80%;animation:advWig 1.2s .5s ease-in-out 2}
+.advav{width:84px;height:84px;font-size:36px;margin:24px 0 10px 18px}
+.advav[data-hat]::before{animation:advHat .9s .35s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes advPulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}70%,100%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
+@keyframes advCell{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes advGlow{0%,100%{box-shadow:0 10px 22px -10px rgba(239,68,68,.9)}50%{box-shadow:0 10px 30px -4px rgba(245,158,11,.95)}}
+@keyframes advWig{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-14deg)}80%{transform:rotate(12deg)}90%{transform:rotate(-8deg)}}
+@keyframes advBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes advFade{from{opacity:0}to{opacity:1}}
+@keyframes advFadeOut{from{opacity:1}to{opacity:0}}
+@keyframes advPop{0%{transform:scale(.5);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes advSpin{to{transform:rotate(360deg)}}
+@keyframes advHat{from{transform:translate(-45%,-140%) rotate(-95deg);opacity:0}to{transform:rotate(-30deg);opacity:1}}
+@media (prefers-reduced-motion:reduce){.adot,.claim,.claim span,.ade.bnc,#adv.pend::after,.advfx .rays,.advem,.advav[data-hat]::before{animation:none!important}}
+
+/* ---------- Fondos de tarjeta (regalos del adviento: días 7, 14 y 21). Las imágenes son bg-*.svg; el de la cabaña nevada está animado ---------- */
+[data-pbg=cabana]{--pbg:url(assets/adviento/bg-cabana-interior.svg)}
+[data-pbg=luna]{--pbg:url(assets/adviento/bg-luna-trineo.svg)}
+[data-pbg=nevada]{--pbg:url(assets/adviento/bg-cabana-nevada.svg)}
+.card[data-pbg],.m[data-pbg]{background:linear-gradient(180deg,rgba(8,10,24,.12),rgba(8,10,24,.5)),var(--pbg) center/cover no-repeat!important;color:#fff;border-color:transparent;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.rcx[data-pbg]::before,.rcx[data-pbg]::after{display:none}
+[data-pbg] small,[data-pbg] .pos,[data-pbg] .fs span,[data-pbg] .m0 small{color:rgba(255,255,255,.88)}
+[data-pbg] .live,[data-pbg] .m0 small.live,[data-pbg] .el{color:#bbf7d0}
+.bgth{width:72px;height:34px;border-radius:9px;flex:none;background:var(--pbg) center/cover no-repeat;border:1px solid var(--line)}
+.bgth.bgn{background:color-mix(in srgb,var(--mut) 25%,transparent)}
+.cosr.lk .bgth{opacity:.55;filter:grayscale(.7)}
+.bgth.wide{width:100%;height:auto;aspect-ratio:680/230;margin-top:10px;border-radius:14px}
+.bgth.big{width:min(260px,70vw);height:auto;aspect-ratio:680/230;border-radius:14px;margin:4px 0 6px;box-shadow:0 8px 24px -10px rgba(0,0,0,.5)}
+
+/* ---------- Sombreros de las miniRecompensas del calendario de adviento ---------- */
+.av[data-hat=elfo]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M5 35C7 18 16 9 31 4C27 12 40 18 43 35Q24 21.5 5 35z' fill='%2316a34a'/%3E%3Cpath d='M5 35Q24 21.5 43 35' fill='none' stroke='%23dc2626' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='31' cy='4.5' r='3.4' fill='%23facc15' stroke='%23b45309' stroke-width='1'/%3E%3C/svg%3E")}
+.av[data-hat=reno]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M12 29L9 11M10.3 19L4 15M9.2 14.5L11.5 7M36 29L39 11M37.7 19L44 15M38.8 14.5L36.5 7' fill='none' stroke='%23a16207' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M6 35Q24 22 42 35' fill='none' stroke='%2378350f' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='28' r='2.6' fill='%23dc2626'/%3E%3C/svg%3E")}
+.av[data-hat=lana]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M5 35C5 14 14 6 24 6s19 8 19 29Q24 21.5 5 35z' fill='%233b82f6'/%3E%3Cpath d='M5 35Q24 21.5 43 35' fill='none' stroke='%23dbeafe' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='6' r='5' fill='%23f8fafc' stroke='%23cbd5e1' stroke-width='1'/%3E%3C/svg%3E")}
+.av[data-hat=acebo]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M5 34Q24 21.5 43 34' fill='none' stroke='%2315803d' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M8 32Q24 20.5 40 32' fill='none' stroke='%234ade80' stroke-width='1.4' stroke-dasharray='4 4' stroke-linecap='round'/%3E%3Ccircle cx='14.5' cy='29' r='2.7' fill='%23dc2626'/%3E%3Ccircle cx='24' cy='27.5' r='2.7' fill='%23dc2626'/%3E%3Ccircle cx='33.5' cy='29' r='2.7' fill='%23dc2626'/%3E%3C/svg%3E")}
+.av[data-hat=copa]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M13 30L15 4H33L35 30Q24 26 13 30z' fill='%23111827'/%3E%3Cpath d='M13.3 25Q24 21.5 34.7 25' fill='none' stroke='%23dc2626' stroke-width='4.5'/%3E%3Cpath d='M3 36Q24 22 45 36' fill='none' stroke='%23111827' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='33' cy='22.5' r='2.2' fill='%23dc2626'/%3E%3Ccircle cx='29.5' cy='23' r='2.8' fill='%2316a34a'/%3E%3Ccircle cx='36' cy='23.5' r='2.4' fill='%2316a34a'/%3E%3C/svg%3E")}
+.av[data-hat=jengibre]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M5 35C5 14 14 6 24 6s19 8 19 29Q24 21.5 5 35z' fill='%23b45309'/%3E%3Cpath d='M5 35Q24 21.5 43 35' fill='none' stroke='%23fff' stroke-width='5' stroke-dasharray='6 3.5' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='13' r='2.4' fill='%23ef4444'/%3E%3Ccircle cx='15' cy='21' r='2.2' fill='%2322c55e'/%3E%3Ccircle cx='33' cy='21' r='2.2' fill='%233b82f6'/%3E%3C/svg%3E")}
+.av[data-hat=corona]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M6 35V17L15 25L24 10L33 25L42 17V35Q24 21.5 6 35z' fill='%23facc15' stroke='%23b45309' stroke-width='1.4' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='30.5' r='2.2' fill='%23ef4444'/%3E%3Ccircle cx='24' cy='27.5' r='2.4' fill='%233b82f6'/%3E%3Ccircle cx='34' cy='30.5' r='2.2' fill='%2322c55e'/%3E%3C/svg%3E")}
+.av[data-hat=halo]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cellipse cx='24' cy='12' rx='17' ry='5.5' fill='none' stroke='%23fef08a' stroke-width='8' opacity='.45'/%3E%3Cellipse cx='24' cy='12' rx='17' ry='5.5' fill='none' stroke='%23facc15' stroke-width='3.2'/%3E%3C/svg%3E")}
+.av[data-hat=caramelo]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3CclipPath id='c'%3E%3Cpath d='M5 35C5 14 14 6 24 6s19 8 19 29Q24 21.5 5 35z'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect x='0' y='0' width='48' height='44' fill='%23fff'/%3E%3Cpath d='M5 0h6v44H5zM17 0h6v44h-6zM29 0h6v44h-6zM41 0h6v44h-6z' fill='%23dc2626'/%3E%3C/g%3E%3Cpath d='M5 35Q24 21.5 43 35' fill='none' stroke='%2316a34a' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='6' r='4.6' fill='%23dc2626'/%3E%3C/svg%3E")}
+.av[data-hat=luces]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 0 52 44'%3E%3Cpath d='M5 35C5 14 14 6 24 6s19 8 19 29Q24 21.5 5 35z' fill='%2314532d'/%3E%3Cpath d='M12 12Q20 5 30 8' fill='none' stroke='%2322c55e' stroke-width='2' stroke-linecap='round' opacity='.5'/%3E%3Cpath d='M5 35Q24 21.5 43 35' fill='none' stroke='%2316a34a' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M5 35Q24 21.5 43 35' fill='none' stroke='%23166534' stroke-width='7' stroke-dasharray='1.4 2.6'/%3E%3Ccircle cx='24' cy='5' r='4.4' fill='%23f8fafc' stroke='%23cbd5e1' stroke-width='1'/%3E%3Cpath d='M7.5 29Q12 15 24 14Q36 15 40.5 29' fill='none' stroke='%230f172a' stroke-width='1'/%3E%3Ccircle cx='8.5' cy='29' r='4.6' fill='%23ef4444' opacity='.35'/%3E%3Ccircle cx='8.5' cy='29' r='2.5' fill='%23ef4444'/%3E%3Ccircle cx='7.7' cy='28.2' r='.8' fill='%23fff'/%3E%3Ccircle cx='13.9' cy='19.4' r='4.6' fill='%23facc15' opacity='.35'/%3E%3Ccircle cx='13.9' cy='19.4' r='2.5' fill='%23facc15'/%3E%3Ccircle cx='13.1' cy='18.599999999999998' r='.8' fill='%23fff'/%3E%3Ccircle cx='24' cy='15.2' r='4.6' fill='%2338bdf8' opacity='.35'/%3E%3Ccircle cx='24' cy='15.2' r='2.5' fill='%2338bdf8'/%3E%3Ccircle cx='23.2' cy='14.399999999999999' r='.8' fill='%23fff'/%3E%3Ccircle cx='34.1' cy='19.4' r='4.6' fill='%23f472b6' opacity='.35'/%3E%3Ccircle cx='34.1' cy='19.4' r='2.5' fill='%23f472b6'/%3E%3Ccircle cx='33.300000000000004' cy='18.599999999999998' r='.8' fill='%23fff'/%3E%3Ccircle cx='39.5' cy='29' r='4.6' fill='%23fb923c' opacity='.35'/%3E%3Ccircle cx='39.5' cy='29' r='2.5' fill='%23fb923c'/%3E%3Ccircle cx='38.7' cy='28.2' r='.8' fill='%23fff'/%3E%3C/svg%3E")}
+
+/* Cosméticos: secciones desplegables con interruptor */
+.cosg{display:flex;align-items:center;gap:10px}.cosfold{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;text-align:left}
+.cosch{font-style:normal;color:var(--mut);transition:transform .2s}.cosch.op{transform:rotate(180deg)}
+.cosnone{color:var(--mut);font-size:13px;padding:4px 2px}
+
+/* Calendario de adviento: misiones (progreso en directo y días perdidos) */
+.advpr{margin-top:12px}
+.advpg{height:8px;border-radius:99px;background:color-mix(in srgb,var(--mut) 22%,transparent);overflow:hidden}
+.advpg i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--acc),#f59e0b);transition:width .4s}
+.advpt{display:block;color:var(--mut);font-size:12.5px;margin-top:6px}
+.adc.ms{opacity:.55}.adc.ms span{color:#ef4444;font-weight:700}
+.adt small.admiss{color:#ef4444;font-weight:600;margin-top:6px}
+.adm .adg{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}

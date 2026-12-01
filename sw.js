@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matestudi-v3.0.1';
+const CACHE_NAME = 'matestudi-v3.0.20';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +7,10 @@ const STATIC_ASSETS = [
   '/core.js',
   '/backend.js',
   '/quiz.js',
+  '/advent.js',
+  '/assets/adviento/bg-cabana-interior.svg',
+  '/assets/adviento/bg-luna-trineo.svg',
+  '/assets/adviento/bg-cabana-nevada.svg',
   '/config.js',
   '/manifest.json',
   '/icon-192.png',

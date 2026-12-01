@@ -67,7 +67,7 @@ async function fetchUsers(){
         online:false,active:null,since:0,lastSeen:Date.parse(r.last_seen)||0,updatedAt:Date.parse(r.updated_at)||0};
     });
     fb.users=n;
-    if(S.view==='group')render();
+    if(S.view==='group')softRender();
   }catch(e){console.warn('Perfiles:',e.message||e)}
   finally{usersBusy=false}
 }
@@ -82,7 +82,7 @@ function openPres(){
     Object.entries(st).forEach(([uid,metas])=>{const p=metas&&metas[metas.length-1];
       if(p&&p.nickname)m[uid]={online:true,nickname:p.nickname,avatarColor:p.avatarColor,active:p.active||null,since:+p.since||0,lastSeen:Date.now()}});
     fb.pres=m;fb.presReady=true;
-    if(S.view==='group')render();
+    if(S.view==='group')softRender();
   }).subscribe(s=>{if(s==='SUBSCRIBED'&&presCh===ch){lastPrSig='';trackPres()}});
 }
 function closePres(){
@@ -122,7 +122,7 @@ function sync(force,final){
   const row=()=>({nickname:S.nick,avatar_color:S.color,total_seconds:st.total,today_seconds:num(st.today,86400),today_date_key:st.todayKey,
     weekly_seconds:num(st.week,604800),week_start_key:st.weekKey,streak:num(sk.n,36500),streak_end:sk.end,best_streak:num(bs,36500),ww,crs:S.crs,...(noGs?{}:{gs}),
     online,active:online?a:null,since:online&&S.run?new Date(now-S.cur*1000).toISOString():null,last_seen:iso,updated_at:iso});
-  const sig=JSON.stringify([S.nick,S.color,online,a,Math.floor(st.total/60),Math.floor(st.today/60),Math.floor(st.week/60),sk.n,sk.end,bs,ww.map(w=>[w.k,Math.floor(w.t/60)]),Object.entries(gs).map(([g,x])=>[g,Math.floor(x.t/60),Math.floor(x.d/60),Math.floor(x.w/60),x.s,x.dl[0]])]);
+  const sig=JSON.stringify([S.nick,S.color,online,a,Math.floor(st.total/60),Math.floor(st.today/60),Math.floor(st.week/60),sk.n,sk.end,bs,ww.map(w=>[w.k,Math.floor(w.t/60)]),Object.entries(gs).map(([g,x])=>[g,Math.floor(x.t/60),Math.floor(x.d/60),Math.floor(x.w/60),x.s,x.q,x.h,x.dl[0]])]);
   if(final){
     syncProgress(false,true);
     if(sig!==lastProfSig){lastProfSig=sig;lastProfAt=now;keepalivePatch('profiles','id',fb.uid,row())}
@@ -164,14 +164,14 @@ function mergeProg(a,b){
   new Set([...Object.keys(wa),...Object.keys(wb)]).forEach(k=>{const x=wa[k],y=wb[k];r.wk[k]=(!y||(x&&x.f+x.p>=y.f+y.p))?x:y});
   Object.keys(r.wk).sort().slice(0,-12).forEach(k=>delete r.wk[k]);
   r.ws={...(a.ws||{}),...(b.ws||{})};Object.keys(r.ws).sort().slice(0,-12).forEach(k=>delete r.ws[k]);
-  r.dq=qzMerge(a.dq,b.dq);
+  r.dq=qzMerge(a.dq,b.dq);r.adv=advMerge(a.adv,b.adv);
   const seen=new Set();
   r.sess=[...a.sess,...b.sess].filter(x=>{const q=x.at+'|'+x.s+'|'+x.d;if(seen.has(q))return false;seen.add(q);return true}).sort((p,q)=>q.at-p.at).slice(0,50);
   return r;
 }
 /* Progreso en la nube: como mucho una escritura cada 5 min mientras estudias, y al instante al pausar, terminar o cambiar ajustes. */
 let pgQ=Promise.resolve(),lastPg='',lastPgAt=0;
-const progObj=()=>({tot:S.tot,hist:S.hist,sess:S.sess,wk:S.wk,ws:S.ws,goalD:S.goalD,goalW:S.goalW,nick:S.nick,color:S.color,subs:S.subs,crs:S.crs,pomo:S.pomo,pw:S.pw,pb:S.pb,dq:S.dq});
+const progObj=()=>({tot:S.tot,hist:S.hist,sess:S.sess,wk:S.wk,ws:S.ws,goalD:S.goalD,goalW:S.goalW,nick:S.nick,color:S.color,subs:S.subs,crs:S.crs,pomo:S.pomo,eq:S.eq,pw:S.pw,pb:S.pb,hat:S.hat,bg:S.bg,dq:S.dq,adv:S.adv});
 const syncProgress=(force,keepalive)=>{
   if(keepalive){
     if(!fb.ok||!fb.acct||!S.nick)return;
@@ -194,9 +194,9 @@ async function pushProg(force){
     if(row&&row.data){
       const c=clean(row.data),cr=Math.max(0,Math.floor(Number(row.rev))||0);
       if(cr>(S.rev||0)){ /* ajuste manual desde Supabase (rev + 1): la nube manda, se sustituye lo local */
-        S.tot=c.tot;S.hist=c.hist;S.sess=c.sess;S.wk=c.wk;S.ws={...S.ws,...c.ws};S.dq=c.dq;S.rev=cr;stop();render()}
-      else{const m=mergeProg(S,c);S.tot=m.tot;S.hist=m.hist;S.sess=m.sess;S.wk=m.wk;S.ws=m.ws;S.dq=m.dq;
-        if(!S.nick){S.nick=c.nick;S.color=c.color;S.subs=c.subs;S.crs=c.crs;S.goalD=c.goalD;S.goalW=c.goalW}}
+        S.tot=c.tot;S.hist=c.hist;S.sess=c.sess;S.wk=c.wk;S.ws={...S.ws,...c.ws};S.dq=c.dq;S.adv=c.adv;S.rev=cr;stop();render()}
+      else{const m=mergeProg(S,c);S.tot=m.tot;S.hist=m.hist;S.sess=m.sess;S.wk=m.wk;S.ws=m.ws;S.dq=m.dq;S.adv=m.adv;
+        if(!S.nick){S.nick=c.nick;S.color=c.color;S.bg=c.bg;S.subs=c.subs;S.crs=c.crs;S.goalD=c.goalD;S.goalW=c.goalW}}
     }
     if(!S.nick)return true;
     const o=progObj(),js=JSON.stringify(o);
@@ -348,11 +348,11 @@ function members(){
     const extra=(!me&&u.online&&u.active)?Math.min(600,Math.max(0,(now+off-(Math.max(+u.updatedAt||0,+u.since||0)||now+off))/1000)):0; // frescura de datos ajenos
     const mk=(d,w,t,sk,se,b,dl)=>{const lv=liveStreak({streak:sk,streakEnd:se});return{daily:(u.todayDateKey===tk?num(d,86400):0)+extra,weekly:(u.weekStartKey===wk?num(w):0)+extra,total:num(t)+extra,streak:lv,best:Math.max(num(b,36500),lv),dl:parseDl(dl)}};
     const grp={};
-    const globalStreak=u.streak||0,globalStreakEnd=u.streakEnd||'',globalBest=u.bestStreak||0,globalDl=u.gs?Object.values(u.gs)[0]?.dl:null;
+    const globalStreak=u.streak||0,globalStreakEnd=u.streakEnd||'',globalBest=u.bestStreak||0,globalDl=u.gs?Object.values(u.gs)[0]?.dl:null,gq=u.gs?Number(Object.values(u.gs)[0]?.q):-1,gh=u.gs?Object.values(u.gs)[0]?.h:'',gk=u.gs?Object.values(u.gs)[0]?.k:'';
     const globalD=u.todaySeconds||0,globalW=u.weeklySeconds||0,globalT=u.totalSeconds||0;
     const userCourses=u.crs&&Array.isArray(u.crs)?u.crs:(u.gs&&typeof u.gs==='object'?Object.keys(u.gs):['primero']);
     userCourses.forEach(g=>{grp[g]=mk(globalD,globalW,globalT,globalStreak,globalStreakEnd,globalBest,globalDl)});
-    out.push({id,me,nick:String(u.nickname).slice(0,20),color:COLORS.includes(u.avatarColor)?u.avatarColor:COLORS[0],on:!!u.online,act:u.online?u.active:null,since:+u.since||0,seen:+u.lastSeen||+u.updatedAt||0,
+    out.push({hat:HATS.some(h=>h.id===gh)?gh:'',bg:BGS.some(b=>b.id===gk)?gk:'',eq:Number.isInteger(gq)&&gq>=0?gq:null,id,me,nick:String(u.nickname).slice(0,20),color:COLORS.includes(u.avatarColor)?u.avatarColor:COLORS[0],on:!!u.online,act:u.online?u.active:null,since:+u.since||0,seen:+u.lastSeen||+u.updatedAt||0,
       daily:(u.todayDateKey===tk?num(u.todaySeconds,86400):0)+extra,weekly:(u.weekStartKey===wk?num(u.weeklySeconds):0)+extra,total:num(u.totalSeconds)+extra,
       streak:liveStreak(u),best:Math.max(num(u.bestStreak,36500),liveStreak(u)),grp,dl:dayLogArr()});
   });return out;

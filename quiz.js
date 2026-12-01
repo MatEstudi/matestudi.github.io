@@ -102,9 +102,23 @@ function qzPick(k=dk()){
 }
 /* Tarjeta de «Estudiar»: ahora se muestra en la racha (botón 🧠). Esta función deja de usarse pero se mantiene por compatibilidad. */
 function quizCard(){return ''}
+const QZX='<button type="button" class="dx" data-qz="close" aria-label="Cerrar">✕</button>';
+/* Ya hecho (o rechazado) hoy: solo se muestra el resultado, con botón para cerrar. */
+function qzDone(){
+  const d=$('#dlg'),r=qzDay(),p=qzPick();d.onkeydown=null;
+  d.innerHTML=r==='rej'
+    ?`${QZX}<h2>Quiz Diario</h2><p class="qzp">Hoy rechazaste el quiz. Vuelve mañana para una pregunta nueva.</p><div class="acts"><button type="button" class="mini" data-qz="close">Cerrar</button></div>`
+    :`${QZX}<small class="qzs" style="color:${SUBJ[p.s].c}">${esc(SUBJ[p.s].n)} · pregunta de hoy</small>
+  <h2 class="qzq">${esc(p.q)}</h2>
+  <div class="qzres ${r==='win'?'ok':'bad'}"><b>${r==='win'?'¡Lo acertaste!':'Lo fallaste.'}</b> Hoy necesitas <b>${hm(qual(dk()))}</b> para la racha.<br><span><b>Respuesta correcta:</b> ${esc(p.o[p.c])}</span><span>${esc(p.e)}</span></div>
+  <p class="qzp" style="margin-top:12px;color:var(--mut);font-size:13px">Vuelve mañana para una pregunta nueva.</p>
+  <div class="acts"><button type="button" class="mini" data-qz="close">Cerrar</button></div>`;
+  d.onclick=qzClick;d.open||d.showModal();
+}
 function qzIntro(){
+  if(qzDay())return qzDone();
   const d=$('#dlg');d.onkeydown=null;
-  d.innerHTML=`<h2>Quiz Diario</h2>
+  d.innerHTML=`${QZX}<h2>Quiz Diario</h2>
   <p class="qzp">Puedes hacer un quiz diario: <b>1 pregunta con 5 opciones</b> de Fonaments o Anàlisi Matemàtica I (nivel fácil-medio).</p>
   <ul class="qzl"><li><span>✅</span><div>Si <b>aciertas</b>, necesitas <b>5 minutos menos</b> para completar la racha de hoy (${hm(QUAL-QZ_MIN)}).</div></li>
   <li><span>❌</span><div>Si <b>fallas</b>, necesitas <b>5 minutos más</b> (${hm(QUAL+QZ_MIN)}).</div></li></ul>
@@ -114,7 +128,7 @@ function qzIntro(){
 }
 function qzAsk(){
   const d=$('#dlg'),p=qzPick();
-  d.innerHTML=`<small class="qzs" style="color:${SUBJ[p.s].c}">${esc(SUBJ[p.s].n)} · pregunta del día</small>
+  d.innerHTML=`${QZX}<small class="qzs" style="color:${SUBJ[p.s].c}">${esc(SUBJ[p.s].n)} · pregunta del día</small>
   <h2 class="qzq">${esc(p.q)}</h2>
   <div class="qzo">${p.o.map((t,i)=>`<button type="button" class="qzop" data-qz="ans" data-i="${i}"><i>${'ABCDE'[i]}</i><span>${esc(t)}</span></button>`).join('')}</div>
   <div id="qzr"></div>
@@ -134,9 +148,11 @@ function qzAnswer(i){
 function qzClick(e){
   const b=e.target.closest('[data-qz]');if(!b)return;
   const a=b.dataset.qz;
-  if(a==='acc'){if(!qzDay())qzAsk();return}
+  /* Si ya estaba hecho (otra pestaña/dispositivo, o diálogo viejo), Aceptar/Rechazar no pueden quedarse mudos: se muestra el resultado */
+  if(a==='acc'||a==='rej'){if(qzDay())return qzDone()}
+  if(a==='acc')return qzAsk();
   if(a==='ans')return qzAnswer(+b.dataset.i);
-  if(a==='rej'){const k=dk();if(!qzDay()){S.dq[k]='rej';save(true);if(typeof syncProgress==='function')syncProgress(true);$('#dlg').close();render();toast('Quiz Diario rechazado. Vuelve mañana.')}return}
+  if(a==='rej'){const k=dk();S.dq=S.dq&&typeof S.dq==='object'?S.dq:{};S.dq[k]='rej';save(true);if(typeof syncProgress==='function')syncProgress(true);$('#dlg').close();render();toast('Quiz Diario rechazado. Vuelve mañana.');return}
   if(a==='close')$('#dlg').close();
 }
 /* El botón de la pestaña Estudiar está fuera del diálogo */

@@ -5,12 +5,40 @@ const SUBJ={fonaments:{n:'Fonaments',c:'#6366f1',g:'primero'},algebra:{n:'Àlgeb
   calcul:{n:'Càlcul Diferencial',sh:'Càlcul Diferencial',c:'#0ea5e9',g:'segundo'},topologia:{n:'Topologia',c:'#8b5cf6',g:'segundo'},digitals:{n:'Sistemes Digitals',c:'#f59e0b',g:'segundo'},
   algorismia:{n:'Algorísmia',sh:'Algorísmia',c:'#14b8a6',g:'segundo'},discreta:{n:'Discreta',sh:'Discreta',c:'#ec4899',g:'segundo'},abstracta:{n:'Àlgebra Abstracta I',c:'#84cc16',g:'segundo'},
   otros:{n:'Otros',c:'#64748b'}};
+/* ---------- Sombreros (cosmético): se dibujan sobre la foto de perfil, arriba a la derecha ----------
+   own() dice si lo tienes. S.hat: null = el último que hayas conseguido · '' = ninguno · id = ese sombrero. */
+const HATS=[
+  {id:'navidad',n:'Gorro navideño',how:'Cumple la misión del día 1 del calendario de adviento y reclámala ese mismo día',own:()=>Object.values(S.adv||{}).some(v=>v&&v.k&&v.k.includes(1))},
+  {id:'elfo',n:'Gorro de elfo',how:'Cumple la misión del día 2 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',2)},
+  {id:'reno',n:'Cuernos de reno',how:'Cumple la misión del día 4 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',4)},
+  {id:'lana',n:'Gorro de lana con pompón',how:'Cumple la misión del día 8 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',8)},
+  {id:'acebo',n:'Corona de acebo',how:'Cumple la misión del día 9 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',9)},
+  {id:'copa',n:'Sombrero de copa navideño',how:'Cumple la misión del día 11 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',11)},
+  {id:'jengibre',n:'Gorro de jengibre',how:'Cumple la misión del día 16 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',16)},
+  {id:'corona',n:'Corona dorada',how:'Cumple la misión del día 18 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',18)},
+  {id:'halo',n:'Aureola de ángel',how:'Cumple la misión del día 19 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',19)},
+  {id:'caramelo',n:'Gorro de caramelo',how:'Cumple la misión del día 22 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',22)},
+  {id:'luces',n:'Gorro con lucecitas',how:'Cumple la misión del día 23 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',23)}];
+const hatOwned=id=>{const h=HATS.find(x=>x.id===id);return !!h&&h.own()};
+const hatOf=(hat=S.hat)=>{if(hat==='')return '';if(hat&&hatOwned(hat))return hat;const o=HATS.filter(h=>h.own());return hat==null&&o.length?o[o.length-1].id:''};
+const hatA=id=>HATS.some(h=>h.id===id)?` data-hat="${id}"`:'';
+/* ---------- Fondos de tarjeta (cosmético): se pintan detrás de tu tarjeta en amigos y ranking. Son los regalos semanales del calendario de adviento (días 7, 14 y 21).
+   S.bg: null = el último que hayas conseguido · '' = ninguno · id = ese fondo. Imágenes: bg-*.svg (ver style.css, [data-pbg]). */
+const advHas=(k,d)=>Object.values(S.adv||{}).some(v=>v&&Array.isArray(v[k])&&v[k].includes(d));
+const BGS=[
+  {id:'cabana',n:'Cabaña navideña',day:7,how:'Cumple la misión del día 7 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',7)},
+  {id:'luna',n:'Luna y trineo',day:14,how:'Cumple la misión del día 14 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',14)},
+  {id:'nevada',n:'Cabaña nevada (animado)',day:21,how:'Cumple la misión del día 21 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',21)}];
+const bgOwned=id=>{const b=BGS.find(x=>x.id===id);return !!b&&b.own()};
+const bgOf=(bg=S.bg)=>{if(bg==='')return '';if(bg&&bgOwned(bg))return bg;const o=BGS.filter(b=>b.own());return bg==null&&o.length?o[o.length-1].id:''};
+const bgA=id=>BGS.some(b=>b.id===id)?` data-pbg="${id}"`:'';
+const pbgA=m=>{const b=m.me?bgOf():m.bg;return b?bgA(b):''};
 const DEFAULT_SUBS=['fonaments','algebra','analisi'];
 const NOWRAP='otros'; // no cuenta para «más/menos estudiada» ni «asignatura en alza/caída» del Recap
 const IDS=Object.keys(SUBJ),COLORS=['#6366f1','#10b981','#f43f5e','#f59e0b','#8b5cf6','#0ea5e9','#ec4899','#14b8a6'];
 const SYM=['∀','∃','∈','⊂','∪','∩','ℝ','ℕ','ℤ','∑','∫','∞','⇒','⇔','≠','≤','≥','λ','ϵ','δ'];
-const blank=()=>({rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
-  tot:Object.fromEntries(Object.keys(SUBJ).map(i=>[i,0])),subs:[...DEFAULT_SUBS],crs:['primero','segundo'],cg:'',hist:{},sess:[],wk:{},ws:{},dq:{},
+const blank=()=>({rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
+  tot:Object.fromEntries(Object.keys(SUBJ).map(i=>[i,0])),subs:[...DEFAULT_SUBS],crs:['primero','segundo'],cg:'',hist:{},sess:[],wk:{},ws:{},dq:{},adv:{},
   run:null,cur:0,curAt:0,phase:0,rem:POMO[0]});
 let S=blank(),last=0,loop=null,tick5=0,saveT=0;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -53,13 +81,15 @@ function toast(m,ms=2600){
   try{if(!t.matches(':popover-open'))t.showPopover()}catch(e){}
   void t.offsetWidth;t.classList.add('show');
   t._t=setTimeout(()=>{t.classList.remove('show');t._h=setTimeout(()=>{try{t.hidePopover()}catch(e){}},350)},ms);
-  if(notifPerm&&document.hidden){new Notification('MatEstudi',{body:m,tag:'toast'})}
+  if(notifPerm&&document.hidden){try{new Notification('MatEstudi',{body:m,tag:'toast'})}catch(e){}} /* en Android lanza «Illegal constructor» */
 }
-async function initNotif(){
-  if(!('Notification' in window))return;
-  const p=await Notification.requestPermission();
-  notifPerm=p==='granted';
-  if(notifPerm)startNotifChecks();
+/* El permiso ya no se pide al abrir la página (los navegadores lo bloquean y molesta): solo al pulsar «Empezar» por primera vez. */
+function initNotif(ask){
+  if(!('Notification' in window)||window._ni)return;
+  if(Notification.permission==='granted'){window._ni=1;notifPerm=true;startNotifChecks();return}
+  if(!ask||Notification.permission==='denied')return;
+  window._ni=1;
+  try{Promise.resolve(Notification.requestPermission()).then(p=>{notifPerm=p==='granted';if(notifPerm)startNotifChecks()}).catch(()=>{})}catch(e){}
 }
 function startNotifChecks(){
   setInterval(checkNotifications, 60000);
@@ -111,7 +141,7 @@ function clean(p){
   b.nick=String(o.nick??o.userProfile?.nickname??'').trim().slice(0,20);
   b.color=COLORS.includes(o.color??o.userProfile?.avatarColor)?(o.color??o.userProfile.avatarColor):COLORS[0];
   b.goalD=Math.min(24,num(o.goalD??o.dailyGoalHours)||3);b.goalW=Math.min(168,num(o.goalW??o.weeklyGoalHours)||15);
-  b.pomo=!!o.pomo;b.pw=Math.min(180,Math.max(1,num(o.pw)||50));b.pb=Math.min(60,Math.max(1,num(o.pb)||10));
+  b.pomo=!!o.pomo;b.hat=typeof o.hat==='string'&&(o.hat===''||HATS.some(h=>h.id===o.hat))?o.hat:null;b.bg=typeof o.bg==='string'&&(o.bg===''||BGS.some(x=>x.id===o.bg))?o.bg:null;b.eq=Number.isInteger(o.eq)&&o.eq>=0&&o.eq<6?o.eq:(o.cos===false?0:null);b.pw=Math.min(180,Math.max(1,num(o.pw)||50));b.pb=Math.min(60,Math.max(1,num(o.pb)||10));
   b.sel=IDS.includes(o.sel)?o.sel:'fonaments';b.range=o.range===30?30:o.range===7?7:0;b.mode=o.mode==='pomo'&&b.pomo?'pomo':'free';
   {const sb=[...new Set((Array.isArray(o.subs)?o.subs:[]).filter(i=>SUBJ[i]&&SUBJ[i].g))];
     let cr=(Array.isArray(o.crs)?o.crs:[]).filter(g=>GR[g]);if(!cr.length)cr=Object.keys(GR).filter(g=>sb.some(i=>SUBJ[i].g===g));if(!cr.length)cr=['primero'];
@@ -134,6 +164,8 @@ function clean(p){
   b.sess=(Array.isArray(o.sess??o.sessions)?(o.sess??o.sessions):[]).map(x=>({s:x.s??x.subjectId,d:num(x.d??x.durationSeconds,86400),at:x.at??(Date.parse(x.dateISO)||0),n:String(x.n??x.note??'').slice(0,60)})).filter(x=>IDS.includes(x.s)&&x.d>0).slice(0,50);
   /* Quiz diario: dq = {'AAAA-MM-DD':'rej'|'win'|'lose'} (últimos 400 días) */
   if(o.dq&&typeof o.dq==='object')Object.keys(o.dq).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&['rej','win','lose'].includes(o.dq[k])).sort().slice(-400).forEach(k=>{b.dq[k]=o.dq[k]});
+  /* Calendario de adviento: adv = {'AAAA':{c:[días completados],g:[regalos abiertos]}} */
+  if(o.adv&&typeof o.adv==='object')Object.keys(o.adv).filter(y=>/^\d{4}$/.test(y)).forEach(y=>{const v=o.adv[y]||{},f=a=>[...new Set((Array.isArray(a)?a:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=31))].sort((p,q)=>p-q);b.adv[y]={c:f(v.c),g:f(v.g),k:f(v.k),m:advMClean(v.m)}});
   return b;
 }
 const applyPomo=()=>{POMO[0]=S.pw*60;POMO[1]=S.pb*60};
@@ -178,7 +210,7 @@ function toggle(){
 }
 /* Fusión del Quiz Diario: una respuesta (win/lose) gana a un rechazo; si hay dos respuestas distintas, se queda la de a. */
 const qzMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(k=>{const v=o[k],c=r[k];if(!c||(c==='rej'&&v!=='rej'))r[k]=v}));return r};
-function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r){const o=clean(r);S.tot=o.tot;S.hist=o.hist;S.sess=o.sess;S.wk=o.wk;S.ws={...S.ws,...o.ws};S.dq=qzMerge(S.dq,o.dq)}}catch(e){}}
+function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r){const o=clean(r);S.tot=o.tot;S.hist=o.hist;S.sess=o.sess;S.wk=o.wk;S.ws={...S.ws,...o.ws};S.dq=qzMerge(S.dq,o.dq);S.adv=advMerge(S.adv,o.adv)}}catch(e){}}
 function endSession(note){if(S.cur>=10){const at=S.curAt||Date.now();S.sess.unshift({s:S.run||S.sel,d:S.cur,at,n:note});S.sess=S.sess.slice(0,50);const w=wkRec(dk(wkStart(lnow(at))),true);if(!w.l||S.cur>w.l.d)w.l={d:S.cur,s:S.run||S.sel}}S.cur=0;S.curAt=0}
 function finish(){const had=S.cur;stop();endSession(S.mode==='pomo'?'Pomodoro':'Libre');if(had>=10)toast('Sesión guardada: '+hm(had));S.phase=0;S.rem=POMO[0];render();sync(true);save(true)}
 function bell(){try{const a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.4);o.start();o.stop(a.currentTime+1.5)}catch(e){}}
@@ -191,7 +223,10 @@ function stats(){
 /* Racha: un día suma si se estudia al menos 1 hora (QUAL, ajustada por el Quiz Diario con qual(k)). Si hoy aún no llegas a 1 h, la racha no se pierde: cuenta hasta ayer. */
 const QUAL=3600,QZ_MIN=300,dias=n=>n+(n===1?' día':' días');
 /* Segundos necesarios para que el día k sume a la racha: 1 h, 5 min menos si hoy acertaste el Quiz Diario, 5 min más si fallaste. */
-const qual=k=>{const r=S.dq&&S.dq[k];return QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)};
+/* Minutos que te quitan los miniregalos del adviento para la racha del día k (S.adv[año].m = {'AAAA-MM-DD':minutos}, se aplican el día que se reclaman) */
+const advMClean=m=>{const r={};if(m&&typeof m==='object')Object.keys(m).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).forEach(k=>{const n=Math.round(Number(m[k]));if(n>0)r[k]=Math.min(60,n)});return r};
+const advMin=k=>Object.values(S.adv||{}).reduce((a,v)=>a+((v&&v.m&&Number(v.m[k]))||0),0);
+const qual=k=>{const r=S.dq&&S.dq[k];return Math.max(600,QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)-advMin(k)*60)};
 function streakCur(){
   let n=0;const d=lnow();if(day(dk(d))<qual(dk(d)))d.setDate(d.getDate()-1);
   const end=dk(d);while(day(dk(d))>=qual(dk(d))){n++;d.setDate(d.getDate()-1)}
@@ -260,5 +295,5 @@ function gStats(g){
 /* Lo que se publica en el perfil: estadísticas globales (misma para todos los grupos) */
 const gsOut=()=>{
   const st=stats(),sk=streakCur();
-  return Object.fromEntries(userGroups().map(g=>[g,{t:st.total,d:st.today,w:st.week,s:sk.n,e:sk.end,b:sk.best,dl:dayLogArr()}]));
+  return Object.fromEntries(userGroups().map(g=>[g,{t:st.total,d:st.today,w:st.week,s:sk.n,e:sk.end,b:sk.best,q:S.eq==null?-1:S.eq,h:hatOf(),k:bgOf(),dl:dayLogArr()}]));
 };

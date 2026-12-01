@@ -17,7 +17,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="light dark">
 <script>document.documentElement.dataset.t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'</script>
-<script>addEventListener('error',function(e){var d=document.getElementById('errb')||document.body.appendChild(Object.assign(document.createElement('pre'),{id:'errb'}));d.style.cssText='position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px;background:#7f1d1d;color:#fff;font:12px monospace;z-index:999;white-space:pre-wrap';d.textContent+='Error: '+e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')\n'});</script>
+<script>addEventListener('error',function(e){if(!e.message||/^Script error|ResizeObserver/.test(e.message))return;var d=document.getElementById('errb')||document.body.appendChild(Object.assign(document.createElement('pre'),{id:'errb'}));d.style.cssText='position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px;background:#7f1d1d;color:#fff;font:12px monospace;z-index:999;white-space:pre-wrap';d.textContent+='Error: '+e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')\n';d.onclick=function(){d.remove()};clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},8000)});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=Noto+Sans+Math&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -28,6 +28,7 @@
   <header>
     <div class="logo"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.3 8.1C15.4 6.9 13.9 6.2 12.2 6.2C9.7 6.2 8 7.5 8 9.1C8 10.7 9.6 11.6 12 12C9.5 12.3 7.8 13.2 7.8 14.9C7.8 16.6 9.6 17.9 12.2 17.9C14 17.9 15.4 17.3 16.3 16.1"/></svg></i>MatEstudi</div>
     <div class="tools">
+      <button class="ib" id="adv" aria-label="Calendario de adviento" title="Calendario de adviento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14" r=".9"/><circle cx="12" cy="14" r=".9"/><circle cx="15.5" cy="14" r=".9"/><circle cx="8.5" cy="17.2" r=".9"/><circle cx="12" cy="17.2" r=".9"/></svg></button>
       <button class="me" id="me" aria-label="Perfil y ajustes"><div class="av" id="meav"></div><span id="mename"></span></button>
     </div>
   </header>
@@ -46,6 +47,7 @@
 <script src="core.js"></script>
 <script src="backend.js"></script>
 <script src="quiz.js"></script>
+<script src="advent.js"></script>
 <script src="app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
