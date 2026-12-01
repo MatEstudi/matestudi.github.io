@@ -51,7 +51,7 @@ function statsView(){
   Object.entries(S.hist).forEach(([k,v])=>IDS.forEach(i=>{const t=v[i]||0;if(t>0){const x=sx[i];x.d++;if(t>x.b)x.b=t;if(k>=w0)x.w+=t}}));
   const sxt=i=>{const x=sx[i];return `<small class="sx">${x.d?`${x.d} ${x.d===1?'día':'días'} · media ${hm(S.tot[i]/x.d)} por día · mejor día ${hm(x.b)} · últimos 7 días ${hm(x.w)}`:'Sin estudio todavía'}</small>`};
   return rankCard()+(rkOpen?ranksList():'')+`<div class="hd"><h2>Constancia</h2>${pill('range',[[0,'Últimos 7 días'],[7,'Semanal'],[30,'Mensual']],n,'data-range')}</div>
-  <div class="card"><div class="hint" style="margin:0 0 12px;text-align:left;font-weight:600">${rl}</div><div class="week" style="gap:${n>7?3:8}px">${ds.map((d,i)=>`<div class="${d.getTime()===td.getTime()?'td':''}" title="${DAYN[d.getDay()]} ${d.getDate()}: ${hm(vals[i])}"><p><i class="stat-bar" data-val="${hm(vals[i])}" data-day="${dk(d)}" style="height:${vals[i]/mx*100}%;opacity:${d>td?.12:vals[i]>=gD?1:.55}">${IDS.map(s=>{const v=S.hist[dk(d)]?.[s]||0;return v?`<b style="flex:${v} 1 0;background:${SUBJ[s].c}"></b>`:''}).join('')}</i></p><span>${lbl(d,i)}</span></div>`).join('')}</div>
+  <div class="card"><div class="hint" style="margin:0 0 12px;text-align:left;font-weight:600">${rl}</div><div class="week" style="gap:${n>7?3:8}px">${ds.map((d,i)=>`<div class="${d.getTime()===td.getTime()?'td':''}" data-wd="${dk(d)}" role="button" tabindex="0"><p><i class="stat-bar" data-val="${hm(vals[i])}" data-day="${dk(d)}" style="height:${vals[i]/mx*100}%;opacity:${d>td?.12:vals[i]>=gD?1:.55}">${IDS.map(s=>{const v=S.hist[dk(d)]?.[s]||0;return v?`<b style="flex:${v} 1 0;background:${SUBJ[s].c}"></b>`:''}).join('')}</i></p><span>${lbl(d,i)}</span></div>`).join('')}</div>
   <div class="hint">Las barras intensas alcanzaron tu meta diaria (${hit} de ${pastN} ${pastN===1?'día':'días'} hasta hoy).</div></div>
   <h2>Resumen</h2>
   <div class="kv"><div class="card st"><b>${hm(st.total)}</b><span>Tiempo total</span></div><div class="card st"><b>${act.length?hm(avg):'0 min'}</b><span>Media por día activo</span></div><div class="card st"><b>${hm(rec)}</b><span>Mejor día</span></div></div>
@@ -243,7 +243,7 @@ function commParts(st,g){
 }
 function wrapView(g){
   wrapLast=null;
-  const now=new Date(),cs=wkStart(lnow()),ut=addD(cs,6);ut.setHours(13,50,0,0);if(WRAP_SECS){wrapT0=wrapT0||Date.now()+WRAP_SECS*1000;ut.setTime(wrapT0)}const unl=now>=ut,latest=unl?cs:addD(cs,-7);
+  const now=new Date(),cs=wkStart(lnow()),ut=addD(cs,6);ut.setHours(14,0,0,0);if(WRAP_SECS){wrapT0=wrapT0||Date.now()+WRAP_SECS*1000;ut.setTime(wrapT0)}const unl=now>=ut,latest=unl?cs:addD(cs,-7);
   wrapOff=Math.min(7,Math.max(0,wrapOff));
   const st=addD(latest,-7*wrapOff),en=addD(st,6),dm=d=>d.toLocaleDateString('es',{day:'numeric',month:'short'});
   let h='';
@@ -583,9 +583,29 @@ document.addEventListener('click',e=>{
   if(q('#today-card'))return openTodayAdjust();
 });
 let statTip=null;
+/* Constancia: tocar/clic en una barra muestra el tiempo del día por asignatura */
+let dayTip=null,dayTipK=null,dayTipT=0;
+const hideDayTip=()=>{if(dayTip){dayTip.remove();dayTip=null;dayTipK=null}clearTimeout(dayTipT)};
+function showDayTip(col){
+  const k=col.dataset.wd,same=dayTipK===k;hideDayTip();if(same)return;
+  const v=S.hist[k]||{},rows=IDS.filter(i=>(v[i]||0)>0).sort((a,b)=>v[b]-v[a]),tot=day(k);
+  const t=kd(k).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'short'});
+  dayTip=document.createElement('div');dayTipK=k;dayTip.className='stat-tooltip day-tip';
+  dayTip.innerHTML=`<strong>${cap1(t)}</strong><b>${hm(tot)}</b>`+(rows.length?rows.map(i=>`<div class="dtr"><i style="background:${SUBJ[i].c}"></i><span>${esc(SUBJ[i].n)}</span><em>${hm(v[i])}</em></div>`).join(''):'<br><small>Sin estudio</small>');
+  document.body.append(dayTip);
+  const r=(col.querySelector('.stat-bar')||col).getBoundingClientRect(),w=dayTip.offsetWidth,m=8;
+  const cx=Math.min(innerWidth-m-w/2,Math.max(m+w/2,r.left+r.width/2));
+  dayTip.style.left=cx+'px';dayTip.style.top=Math.max(m,r.top-8)+'px';
+  dayTip.style.setProperty('--ax',(r.left+r.width/2-cx)+'px');
+  dayTipT=setTimeout(hideDayTip,5000);
+}
+document.addEventListener('click',e=>{const c=e.target.closest('.week>div[data-wd]');if(c)showDayTip(c);else hideDayTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDayTip();else if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.week>div[data-wd]')){e.preventDefault();showDayTip(e.target)}});
+addEventListener('scroll',hideDayTip,{passive:true,capture:true});
+addEventListener('resize',hideDayTip);
 document.addEventListener('mouseover',e=>{
   if(!matchMedia('(hover:hover)').matches)return; /* en táctil el «mouseover» simulado dejaba el cuadro pegado */
-  const sb=e.target.closest('.stat-bar');if(!sb)return;
+  const sb=e.target.closest('.stat-bar');if(!sb||sb.closest('.week'))return;
   let title='',val=sb.dataset.val||'',sub='';
   if(sb.dataset.sub){title=SUBJ[sb.dataset.sub].n;sub=`${sb.dataset.pct}% del total`}
   else if(sb.dataset.hour){title=sb.dataset.hour;sub='Esta semana'}

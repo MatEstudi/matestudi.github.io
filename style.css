@@ -711,3 +711,14 @@ dialog:has(.dx) h2:first-of-type,dialog:has(.dx) .qzs{padding-right:34px}
 .adc.ms{opacity:.55}.adc.ms span{color:#ef4444;font-weight:700}
 .adt small.admiss{color:#ef4444;font-weight:600;margin-top:6px}
 .adm .adg{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+
+.week>div[data-wd]{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.week>div[data-wd]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+.day-tip{min-width:150px;max-width:calc(100vw - 16px)}
+.day-tip>b{display:block;font:600 15px var(--f1);color:var(--ink);margin-bottom:4px}
+.day-tip .dtr{display:flex;align-items:center;gap:6px;font-size:12px;padding:1px 0}
+.day-tip .dtr i{width:8px;height:8px;border-radius:50%;flex:none}
+.day-tip .dtr span{flex:1;color:var(--mut);white-space:nowrap}
+.day-tip .dtr em{font-style:normal;color:var(--ink);font-weight:600;white-space:nowrap}
+.day-tip::before{left:calc(50% + var(--ax,0px))}
+.day-tip{opacity:1}
