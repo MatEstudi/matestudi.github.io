@@ -113,7 +113,7 @@ function advDraw(){
       <div class="acts"><div class="adok">✓ Reclamado</div></div>${gift}`;
     }else if(isT){
       const p=advProg(rt.mi);
-      det=`<div class="adt"><div class="ade${c?' bnc':''}">${c?'🎁':'🎯'}</div><div><b>${esc(rt.t)}</b><small>${esc(rt.d)}</small>${rt.r?`<small class="adr2">Recompensa: ¡sorpresa! 🎁</small>`:''}</div></div>
+      det=`<div class="adt"><div class="ade${c?' bnc':''}">${c?'🎁':'🎯'}</div><div><b>${esc(rt.t)}</b><small>${esc(rt.d)}</small>${rt.r?`<small class="adr2">${c&&rt.mn?'Recompensa: ⏱️ ¡Es un reductor de racha de −'+rt.mn+' min!':'Recompensa: ¡sorpresa! 🎁'}</small>`:''}</div></div>
       <div class="advpr"><div class="advpg" id="advpg"><i style="width:${Math.max(0,Math.min(100,c?100:p.pct))}%"></i></div><small class="advpt" id="advpt">${c?'¡Misión cumplida!':esc(p.txt)}</small></div>
       ${c?(!g&&advMn(s)?`<div class="acts"><button type="button" class="mini claim" data-adv-claim="${s}"${advStrOn()?' disabled':''}><span>🎁</span>Reclamar y activar hoy</button><button type="button" class="ghost" data-adv-save="${s}">📦 Guardar para otro día</button></div>${advStrOn()?`<small class="adsvn">Ya tienes la racha de hoy, así que no se puede reclamar ahora. Puedes guardarlo para el día siguiente.</small>`:`<small class="adsvn">Actívalo hoy o guárdalo para usarlo otro día.</small>`}`:`<div class="acts"><button type="button" class="mini claim" ${g?`data-adv-gift="${s}"`:`data-adv-claim="${s}"`}><span>🎁</span>${g?'Reclamar regalo':'Reclamar'}</button></div>`):''}${gift}`;
     }else{
