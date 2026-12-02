@@ -136,7 +136,7 @@ const RANKS=[
 const rkT=sec=>{const i=rankOf(sec);return `<span class="rkt r${i}" title="Rango: ${RANKS[i].n}">${RANKS[i].s}</span>`};
 /* Tarjeta equipada: la elegida (sin pasar del rango conseguido) o, si no hay elección, la mejor */
 const eqRank=(sec,eq)=>{const r=rankOf(sec);return Number.isInteger(eq)?Math.min(eq,r):r};
-const rcCls=m=>{const i=S.eq===0?0:eqRank(m.total,m.me?S.eq:m.eq); /* con las tarjetas de rango desactivadas no se ven las de nadie (ni las tuyas ni las de los demás) */
+const rcCls=m=>{const i=S.hr?0:eqRank(m.total,m.me?S.eq:m.eq); /* con el interruptor de tarjetas apagado no se ven las de nadie (ni las tuyas ni las de los demás); equipar Naturales solo cambia la tuya */
   return ' rc rc'+i+(i?' rcx':'')};
 const rankOf=sec=>RANKS.reduce((a,r,i)=>sec>=r.h*3600?i:a,0);
 /* Decoración de la tarjeta de cada rango (el índice coincide con RANKS; ℕ no lleva) */
@@ -436,7 +436,7 @@ function render(){
   setAcc();
   const nv=$('#nav');nv.style.setProperty('--i',Math.max(0,NAVV.indexOf(S.view)));
   nv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
-  $('#meav').textContent=S.nick?bb(S.nick):'?';$('#meav').style.background=S.color;hdr();{const h=hatOf(),e=$('#meav');if(h)e.dataset.hat=h;else delete e.dataset.hat}
+  $('#meav').textContent=S.nick?bb(S.nick):'?';$('#meav').style.background=S.color;hdr();{const h=S.hh?'':hatOf(),e=$('#meav');if(h)e.dataset.hat=h;else delete e.dataset.hat}
   syncListeners();
   const mn=$('#main'),html=S.view==='study'?study():S.view==='stats'?statsView():group();
   if(statTip){statTip.remove();statTip=null}
@@ -484,17 +484,17 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;}
 /* Cosméticos: tarjetas de rango y sombreros. Se elige qué equipar; lo equipado lo ven también los demás. */
 /* Secciones desplegables de cosméticos (abiertas/cerradas se recuerdan mientras no recargues) y desactivables: sin rango especial (Naturales) · sin sombrero · sin fondo */
 const cosOpen={r:false,h:false,b:false};
-function cosSection(eq,hat,bg){
+function cosSection(eq,hat,bg,hr,hh){
   const tot=stats().total,ri=rankOf(tot),cur=eqRank(tot,eq),hc=hatOf(hat),bc=bgOf(bg),nm=bb(S.nick||'A');
   const ownH=HATS.filter(h=>h.own()),ownB=BGS.filter(b=>b.own()),ownR=RANKS.map((x,i)=>({x,i})).filter(o=>o.i<=ri); /* incluye Naturales (i=0): se puede equipar como cualquier otra */
   /* Cabecera: título desplegable + interruptor SIEMPRE visible (no hace falta abrir la sección para desactivarla) */
   const head=(k,t,n,on,off)=>`<div class="cosg"><button type="button" class="cosfold" data-cos-fold="${k}" aria-expanded="${cosOpen[k]}"><span class="cosh">${t}${on?' · '+n:' · '+off}</span><i class="cosch${cosOpen[k]?' op':''}">▾</i></button><button type="button" class="swt${on?' on':''}" data-cos-on="${k}" role="switch" aria-checked="${on}" aria-label="Activar ${t.toLowerCase()}"></button></div>`;
   const none=t=>`<div class="cosnone">${t}</div>`;
-  const rOn=eq!==0,hOn=hat!=='',bOn=bg!=='';
+  const rOn=!hr,hOn=!hh,bOn=bg!==''; /* interruptores = ver (o no) las tarjetas/sombreros de todos · las listas = lo que llevas tú */
   /* Las listas se ven aunque estén «desactivadas»: Naturales y «Sin sombrero» son justo ese estado, y desde aquí se puede salir de él */
-  return `${head('r','Tarjetas de rango',ownR.length,rOn,'desactivadas')}
+  return `${head('r','Tarjetas de rango',ownR.length,rOn,'ocultas para todos')}
   ${cosOpen.r?`<div class="cosl">${ownR.map(({x,i})=>`<button type="button" class="cosr${i===cur?' cu':''}" data-eq="${i}" aria-pressed="${i===cur}"><div class="rkb bg${i}">${x.s}</div><div class="n"><b>${x.n}</b><small>${i===cur?'Equipada':'Toca para equipar'}</small></div><span class="rks">${i===cur?'✓':''}</span></button>`).join('')}</div>`:''}
-  <div style="margin-top:14px"></div>${head('h','Sombreros',ownH.length,hOn,'desactivados')}
+  <div style="margin-top:14px"></div>${head('h','Sombreros',ownH.length,hOn,'ocultos para todos')}
   ${cosOpen.h?`<div class="cosl"><button type="button" class="cosr${hc===''?' cu':''}" data-hat-eq="none" aria-pressed="${hc===''}"><div class="av cosav" style="background:${S.color}">${nm}</div><div class="n"><b>Sin sombrero</b><small>${hc===''?'Equipado':'Toca para equipar'}</small></div><span class="rks">${hc===''?'✓':''}</span></button>${ownH.length?ownH.map(h=>`<button type="button" class="cosr${h.id===hc?' cu':''}" data-hat-eq="${h.id}" aria-pressed="${h.id===hc}"><div class="av cosav" data-hat="${h.id}" style="background:${S.color}">${nm}</div><div class="n"><b>${h.n}</b><small>${h.id===hc?'Equipado':'Toca para equipar'}</small></div><span class="rks">${h.id===hc?'✓':''}</span></button>`).join(''):none('Aún no tienes ningún sombrero.')}</div>`:''}`;
 }
 function settings(){
@@ -516,21 +516,21 @@ function settings(){
   <label>Asignaturas</label><div class="subs">${Object.keys(GR).map(g=>`<div data-sgp="${g}"${crs.has(g)?'':' hidden'}><div class="sgh"><span>${GR[g].n}</span><button type="button" class="tgl" data-gt="${g}">Marcar todas</button></div><div class="sjs">${IDS.filter(i=>SUBJ[i].g===g).map(i=>`<button type="button" class="sj${subs.has(i)?' on':''}" data-sj="${i}" style="--c:${SUBJ[i].c}">${SUBJ[i].n}</button>`).join('')}</div></div>`).join('')}</div>
   <label>Color</label><div class="cols">${SPECTRUM.map(c=>`<button type="button" data-col="${c}" class="${c===S.color?'on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
   <div class="gr2"><div><label for="gd">Meta diaria (h)</label><input type="number" id="gd" min="1" max="24" value="${S.goalD}"></div><div><label for="gw">Meta semanal (h)</label><input type="number" id="gw" min="1" max="168" value="${S.goalW}"></div></div>
-  <label>Cosméticos</label><div class="cosw">${cosSection(S.eq,S.hat,S.bg)}</div>
+  <label>Cosméticos</label><div class="cosw">${cosSection(S.eq,S.hat,S.bg,S.hr,S.hh)}</div>
   <label>Pomodoro</label><div class="trow"><span>Activar temporizador Pomodoro</span><button type="button" class="swt${S.pomo?' on':''}" data-tg="po" role="switch" aria-checked="${S.pomo}"></button></div>
   <div class="gr2" id="pms"${S.pomo?'':' hidden'}><div><label for="pw">Estudio (min)</label><input type="number" id="pw" min="1" max="180" value="${S.pw}"></div><div><label for="pb">Descanso (min)</label><input type="number" id="pb" min="1" max="60" value="${S.pb}"></div></div>
   <div class="acts"><button class="ghost" id="dcl">Cerrar</button><button class="mini" id="ok">Guardar</button></div>`;
   d.open||d.showModal();
-  let col=S.color,po=S.pomo,eq=S.eq,hat=S.hat,bg=S.bg;const pv={r:null,h:null,b:null}; /* pv: lo que tenías equipado antes de desactivar, para recuperarlo al volver a activar */
+  let col=S.color,po=S.pomo,eq=S.eq,hat=S.hat,bg=S.bg,hr=!!S.hr,hh=!!S.hh;const pv={r:null,h:null,b:null}; /* pv: lo que tenías equipado antes de desactivar, para recuperarlo al volver a activar */
   const sync2=()=>d.querySelectorAll('[data-sj]').forEach(b=>b.classList.toggle('on',subs.has(b.dataset.sj)));
   d.onclick=e=>{
     const tg=e.target.closest('[data-tg]');if(tg){
       po=!po;tg.classList.toggle('on',po);tg.setAttribute('aria-checked',po);$('#pms').hidden=!po;return}
-    const cf=e.target.closest('[data-cos-fold]');if(cf){cosOpen[cf.dataset.cosFold]=!cosOpen[cf.dataset.cosFold];d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg);return}
-    const co=e.target.closest('[data-cos-on]');if(co){const k=co.dataset.cosOn;if(k==='r'){if(eq!==0){pv.r=eq;eq=0}else eq=pv.r}else if(k==='h'){if(hat!==''){pv.h=hat;hat=''}else hat=pv.h}else{if(bg!==''){pv.b=bg;bg=''}else bg=pv.b}d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg);return}
-    const q=e.target.closest('[data-eq]');if(q&&!q.disabled){eq=q.dataset.eq==='auto'?null:+q.dataset.eq;d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg);return}
-    const hq=e.target.closest('[data-hat-eq]');if(hq&&!hq.disabled){hat=hq.dataset.hatEq==='none'?'':hq.dataset.hatEq;d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg);return}
-    const bq=e.target.closest('[data-bg-eq]');if(bq&&!bq.disabled){bg=bq.dataset.bgEq==='none'?'':bq.dataset.bgEq;d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg);return}
+    const cf=e.target.closest('[data-cos-fold]');if(cf){cosOpen[cf.dataset.cosFold]=!cosOpen[cf.dataset.cosFold];d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
+    const co=e.target.closest('[data-cos-on]');if(co){const k=co.dataset.cosOn;if(k==='r')hr=!hr;else if(k==='h')hh=!hh;else{if(bg!==''){pv.b=bg;bg=''}else bg=pv.b}d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
+    const q=e.target.closest('[data-eq]');if(q&&!q.disabled){eq=q.dataset.eq==='auto'?null:+q.dataset.eq;d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
+    const hq=e.target.closest('[data-hat-eq]');if(hq&&!hq.disabled){hat=hq.dataset.hatEq==='none'?'':hq.dataset.hatEq;d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
+    const bq=e.target.closest('[data-bg-eq]');if(bq&&!bq.disabled){bg=bq.dataset.bgEq==='none'?'':bq.dataset.bgEq;d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
     const c=e.target.closest('[data-col]');if(c){col=c.dataset.col;d.querySelectorAll('[data-col]').forEach(b=>b.classList.toggle('on',b===c));return}
     const cr=e.target.closest('[data-cr]');if(cr){const g=cr.dataset.cr,ids=IDS.filter(i=>SUBJ[i].g===g);
       if(crs.has(g)){if(crs.size>1){crs.delete(g);ids.forEach(i=>subs.delete(i))}else toast('Debes tener al menos un curso')}else{crs.add(g);ids.forEach(i=>subs.add(i))}
@@ -558,7 +558,7 @@ function settings(){
     $('#pn-hint').textContent='Nombre guardado';$('#pn-hint').style.color='#22c55e';
     setTimeout(()=>{$('#pn-hint').textContent=fb.acct?'Tu nombre en el ranking. Cambia cuando quieras (si está libre).':'Es tu nombre en el ranking.';$('#pn-hint').style.color=''},2000);
   };
-  $('#ok').onclick=()=>{const np=Math.min(180,Math.max(1,num($('#pw').value)||50)),nb=Math.min(60,Math.max(1,num($('#pb').value)||10)),chg=np!==S.pw||nb!==S.pb;S.eq=eq;S.hat=hat;S.bg=bg;S.pomo=po;S.pw=np;S.pb=nb;applyPomo();
+  $('#ok').onclick=()=>{const np=Math.min(180,Math.max(1,num($('#pw').value)||50)),nb=Math.min(60,Math.max(1,num($('#pb').value)||10)),chg=np!==S.pw||nb!==S.pb;S.eq=eq;S.hr=hr;S.hh=hh;S.hat=hat;S.bg=bg;S.pomo=po;S.pw=np;S.pb=nb;applyPomo();
     if(S.mode==='pomo'&&(!po||chg)){finish();if(!po)S.mode='free'}else if(S.mode!=='pomo'){S.phase=0;S.rem=POMO[0]}
     S.crs=Object.keys(GR).filter(g=>crs.has(g));S.subs=IDS.filter(i=>subs.has(i)&&crs.has(SUBJ[i].g));if(!S.subs.includes(S.sel)&&S.sel!=='otros'&&!S.run)S.sel=S.subs[0];if(!userGroups().includes(S.cg))S.cg='';S.color=col;S.goalD=Math.min(24,num($('#gd').value)||3);S.goalW=Math.min(168,num($('#gw').value)||15);save(true);d.close();render();sync(true);toast('Guardado')};
 }

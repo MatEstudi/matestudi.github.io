@@ -21,7 +21,7 @@ const HATS=[
   {id:'luces',n:'Gorro con lucecitas',how:'Cumple la misión del día 23 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',23)}];
 const hatOwned=id=>{const h=HATS.find(x=>x.id===id);return !!h&&h.own()};
 const hatOf=(hat=S.hat)=>{if(hat==='')return '';if(hat&&hatOwned(hat))return hat;const o=HATS.filter(h=>h.own());return hat==null&&o.length?o[o.length-1].id:''};
-const hatA=id=>HATS.some(h=>h.id===id)?` data-hat="${id}"`:'';
+const hatA=id=>!S.hh&&HATS.some(h=>h.id===id)?` data-hat="${id}"`:'';
 /* ---------- Fondos de tarjeta (cosmético): se pintan detrás de tu tarjeta en amigos y ranking. Son los regalos semanales del calendario de adviento (días 7, 14 y 21).
    S.bg: null = el último que hayas conseguido · '' = ninguno · id = ese fondo. Imágenes: bg-*.svg (ver style.css, [data-pbg]). */
 const advHas=(k,d)=>Object.values(S.adv||{}).some(v=>v&&Array.isArray(v[k])&&v[k].includes(d));
@@ -37,7 +37,7 @@ const DEFAULT_SUBS=['fonaments','algebra','analisi'];
 const NOWRAP='otros'; // no cuenta para «más/menos estudiada» ni «asignatura en alza/caída» del Recap
 const IDS=Object.keys(SUBJ),COLORS=['#6366f1','#10b981','#f43f5e','#f59e0b','#8b5cf6','#0ea5e9','#ec4899','#14b8a6'];
 const SYM=['∀','∃','∈','⊂','∪','∩','ℝ','ℕ','ℤ','∑','∫','∞','⇒','⇔','≠','≤','≥','λ','ϵ','δ'];
-const blank=()=>({rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
+const blank=()=>({rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,hr:false,hh:false,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
   tot:Object.fromEntries(Object.keys(SUBJ).map(i=>[i,0])),subs:[...DEFAULT_SUBS],crs:['primero','segundo'],cg:'',hist:{},sess:[],wk:{},ws:{},dq:{},adv:{},
   run:null,cur:0,curAt:0,phase:0,rem:POMO[0]});
 let S=blank(),last=0,loop=null,tick5=0,saveT=0;
@@ -141,7 +141,7 @@ function clean(p){
   b.nick=String(o.nick??o.userProfile?.nickname??'').trim().slice(0,20);
   b.color=COLORS.includes(o.color??o.userProfile?.avatarColor)?(o.color??o.userProfile.avatarColor):COLORS[0];
   b.goalD=Math.min(24,num(o.goalD??o.dailyGoalHours)||3);b.goalW=Math.min(168,num(o.goalW??o.weeklyGoalHours)||15);
-  b.pomo=!!o.pomo;b.hat=typeof o.hat==='string'&&(o.hat===''||HATS.some(h=>h.id===o.hat))?o.hat:null;b.bg=typeof o.bg==='string'&&(o.bg===''||BGS.some(x=>x.id===o.bg))?o.bg:null;b.eq=Number.isInteger(o.eq)&&o.eq>=0&&o.eq<6?o.eq:(o.cos===false?0:null);b.pw=Math.min(180,Math.max(1,num(o.pw)||50));b.pb=Math.min(60,Math.max(1,num(o.pb)||10));
+  b.pomo=!!o.pomo;b.hr=o.hr===true||(o.hr===undefined&&o.eq===0);b.hh=o.hh===true; /* hr/hh: ocultar las tarjetas de rango / los sombreros de TODOS (antes, eq=0 hacía lo primero) */b.hat=typeof o.hat==='string'&&(o.hat===''||HATS.some(h=>h.id===o.hat))?o.hat:null;b.bg=typeof o.bg==='string'&&(o.bg===''||BGS.some(x=>x.id===o.bg))?o.bg:null;b.eq=Number.isInteger(o.eq)&&o.eq>=0&&o.eq<6?o.eq:(o.cos===false?0:null);b.pw=Math.min(180,Math.max(1,num(o.pw)||50));b.pb=Math.min(60,Math.max(1,num(o.pb)||10));
   b.sel=IDS.includes(o.sel)?o.sel:'fonaments';b.range=o.range===30?30:o.range===7?7:0;b.mode=o.mode==='pomo'&&b.pomo?'pomo':'free';
   {const sb=[...new Set((Array.isArray(o.subs)?o.subs:[]).filter(i=>SUBJ[i]&&SUBJ[i].g))];
     let cr=(Array.isArray(o.crs)?o.crs:[]).filter(g=>GR[g]);if(!cr.length)cr=Object.keys(GR).filter(g=>sb.some(i=>SUBJ[i].g===g));if(!cr.length)cr=['primero'];
