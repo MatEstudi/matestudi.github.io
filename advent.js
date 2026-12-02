@@ -31,10 +31,20 @@ function advNow(){
   if(d.getMonth()<11)return{y,n:0,t:0,left:Math.ceil((new Date(y,11,1)-d)/864e5)};
   return{y,n:Math.min(ADV_DAYS,d.getDate()),t:d.getDate()<=ADV_DAYS?d.getDate():0};
 }
-const advRec=y=>{S.adv=S.adv&&typeof S.adv==='object'?S.adv:{};const x=S.adv[y]||(S.adv[y]={c:[],g:[],k:[],m:{}});if(!Array.isArray(x.k))x.k=[];if(!x.m||typeof x.m!=='object')x.m={};return x};
-const advMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(y=>{const x=r[y]||(r[y]={c:[],g:[],k:[],m:{}});['c','g','k'].forEach(k=>{x[k]=[...new Set([...x[k],...((o[y]&&o[y][k])||[])])].sort((p,q)=>p-q)});const m=(o[y]&&o[y].m)||{};Object.keys(m).forEach(d=>{x.m[d]=Math.max(x.m[d]||0,Number(m[d])||0)})}));return r};
+const advRec=y=>{S.adv=S.adv&&typeof S.adv==='object'?S.adv:{};const x=S.adv[y]||(S.adv[y]={c:[],g:[],k:[],m:{},a:{}});if(!Array.isArray(x.k))x.k=[];if(!x.m||typeof x.m!=='object')x.m={};if(!x.a||typeof x.a!=='object')x.a={};return x};
+const advMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(y=>{const x=r[y]||(r[y]={c:[],g:[],k:[],m:{},a:{}});['c','g','k'].forEach(k=>{x[k]=[...new Set([...x[k],...((o[y]&&o[y][k])||[])])].sort((p,q)=>p-q)});const m=(o[y]&&o[y].m)||{};Object.keys(m).forEach(d=>{x.m[d]=Math.max(x.m[d]||0,Number(m[d])||0)});const a=(o[y]&&o[y].a)||{};Object.keys(a).forEach(d=>{const v=String(a[d]||'');if(!(d in x.a)||(v&&!x.a[d])||(v&&x.a[d]&&v>x.a[d]))x.a[d]=v})}));return r};
 /* Algo por reclamar: SOLO el día de hoy (t), con la misión cumplida y sin reclamar. Los días anteriores sin reclamar ya no se pueden recuperar. */
 const advPend=(r,t)=>t&&r.c.includes(t)&&(advIsGift(t)?!r.g.includes(t):!r.k.includes(t))?[t]:[];
+/* ¿Hoy ya cuenta para la racha? Entonces un reductor no serviría de nada hoy: se guarda para otro día. */
+const advStrOn=()=>day(dk())>=qual(dk());
+const advMn=i=>(ADV_RETOS[i-1]&&ADV_RETOS[i-1].mn)||0;
+/* Reductores guardados (reclamados pero sin activar), de todos los años */
+const advStored=()=>{const o=[];Object.keys(S.adv||{}).forEach(y=>{const v=S.adv[y]||{};Object.keys(v.a||{}).forEach(d=>{if(!v.a[d]&&advMn(+d))o.push({y,d:+d,mn:advMn(+d)})})});return o.sort((p,q)=>p.d-q.d)};
+/* Activa un reductor guardado para HOY (solo si hoy aún no tienes la racha) */
+function advUse(y,d){
+  const r=advRec(y);if(r.a[d]!==''||!advMn(d)||advStrOn())return false;
+  const k=dk();r.a[d]=k;r.m[k]=(r.m[k]||0)+advMn(d);return true;
+}
 /* Punto rojo en el botón 📅 de la cabecera */
 function advBadge(){
   const b=document.getElementById('adv');if(!b)return;
@@ -99,30 +109,34 @@ function advDraw(){
     const gift=g?`<div class="adt adg${gf.gold?' gold':''}"><div class="ade${isT&&c&&!go?' bnc':''}">${go?'🎉':gf.e}</div><div><b>${esc(gf.t)}</b><small>${go?esc(gf.d):isT?(c?'Tu regalo está listo para reclamar.':'Cumple la misión de hoy para abrir este regalo.'):'Regalo no reclamado: solo se podía abrir el mismo día.'}</small></div></div>
       ${gf.bg?`<div class="bgth wide"${bgA(gf.bg)}></div>`:''}`:'';
     if(dn){
-      det=`<div class="adt"><div class="ade">✅</div><div><b>${esc(rt.t)}</b><small>${esc(rt.d)}</small>${rt.r?`<small class="adr2">Recompensa conseguida: ${esc(rt.r)}</small>`:''}</div></div>
+      det=`<div class="adt"><div class="ade">✅</div><div><b>${esc(rt.t)}</b><small>${esc(rt.d)}</small>${rt.r?`<small class="adr2">Recompensa conseguida: ${esc(rt.r)}</small>`:''}${advMn(s)&&r.a[s]===''?`<small class="adsvn">Reductor guardado: actívalo desde «Reductores guardados» el día que lo necesites.</small>`:''}</div></div>
       <div class="acts"><div class="adok">✓ Reclamado</div></div>${gift}`;
     }else if(isT){
       const p=advProg(rt.mi);
       det=`<div class="adt"><div class="ade${c?' bnc':''}">${c?'🎁':'🎯'}</div><div><b>${esc(rt.t)}</b><small>${esc(rt.d)}</small>${rt.r?`<small class="adr2">Recompensa: ¡sorpresa! 🎁</small>`:''}</div></div>
       <div class="advpr"><div class="advpg" id="advpg"><i style="width:${Math.max(0,Math.min(100,c?100:p.pct))}%"></i></div><small class="advpt" id="advpt">${c?'¡Misión cumplida!':esc(p.txt)}</small></div>
-      ${c?`<div class="acts"><button type="button" class="mini claim" ${g?`data-adv-gift="${s}"`:`data-adv-claim="${s}"`}><span>🎁</span>${g?'Reclamar regalo':'Reclamar'}</button></div>`:''}${gift}`;
+      ${c?(!g&&advMn(s)?`<div class="acts"><button type="button" class="mini claim" data-adv-claim="${s}"${advStrOn()?' disabled':''}><span>🎁</span>Reclamar y activar hoy</button><button type="button" class="ghost" data-adv-save="${s}">📦 Guardar para otro día</button></div>${advStrOn()?`<small class="adsvn">Ya tienes la racha de hoy, así que no se puede reclamar ahora. Puedes guardarlo para el día siguiente.</small>`:`<small class="adsvn">Actívalo hoy o guárdalo para usarlo otro día.</small>`}`:`<div class="acts"><button type="button" class="mini claim" ${g?`data-adv-gift="${s}"`:`data-adv-claim="${s}"`}><span>🎁</span>${g?'Reclamar regalo':'Reclamar'}</button></div>`):''}${gift}`;
     }else{
       det=`<div class="adt"><div class="ade">⌛</div><div><b>${esc(rt.t)}</b><small>${esc(rt.d)}</small><small class="admiss">Misión perdida: la recompensa de este día ya no se puede reclamar.</small></div></div>${gift}`;
     }
   }
+  const sv=advStored(),on=advStrOn();
+  const stored=sv.length?`<div class="adm adsv"><div class="adt"><div class="ade">📦</div><div><b>Reductores guardados · ${sv.length}</b><small>${on?'Hoy ya tienes la racha: guárdalos para mañana.':'Actívalos hoy (hoy necesitas '+hm(qual(dk()))+') o déjalos para otro día.'}</small></div></div>
+    <div class="adsl">${sv.map(o=>`<div class="adsr"><span>⏱️ −${o.mn} min <small>del día ${o.d}</small></span><button type="button" class="mini" data-adv-use="${o.y}:${o.d}"${on?' disabled':''}>Activar hoy</button></div>`).join('')}</div></div>`:'';
   d.innerHTML=`<button type="button" class="dx" data-adv-x="1" aria-label="Cerrar">✕</button>
   <h2>Calendario de adviento</h2>
   <p class="adp">${t?`Hoy es el <b>día ${t}</b> · ${done} ${done===1?'recompensa reclamada':'recompensas reclamadas'} · ${gifts} de ${ADV_GIFT_DAYS.length} regalos${pend.length?` · <b class="adpd">${pend.length} por reclamar</b>`:''}`:n?`El calendario ha terminado · ${done} ${done===1?'recompensa reclamada':'recompensas reclamadas'} · ${gifts} de ${ADV_GIFT_DAYS.length} regalos`:`Empieza el 1 de diciembre${left?` (faltan ${left} ${left===1?'día':'días'})`:''}.`}</p>
   <div class="adg7">${rows.map(x=>`<div class="adr">${x}</div>`).join('')}</div>
   <div class="adl"><span>🎁 Regalo semanal</span><span class="gl">🎁 Regalo dorado</span></div>
-  <div class="adm">${det}</div>`;
+  <div class="adm">${det}</div>${stored}`;
 }
 /* Animación al reclamar: confeti + tarjeta con la recompensa (se pinta en la capa superior, por encima del diálogo) */
 function advBurst(kind,i){
   const old=document.getElementById('advfx');if(old){try{old.hidePopover()}catch(e){}old.remove()}
   const gf=ADV_REGALOS[i],gold=kind==='gift'&&gf&&gf.gold;let em='⭐',tt='¡Recompensa reclamada!',sb='Día '+i+' completado',av='';
   const rw=ADV_RETOS[i-1]&&ADV_RETOS[i-1].r;
-  if(kind==='gift'){em=gold?'🏆':'🎁';tt=gf.t;sb=gf.d;if(gf.bg){tt='¡Fondo conseguido!';sb=gf.t.replace(/^Fondo( animado)?: /,'')+(bgOf()===gf.bg?' · ya lo llevas en tu tarjeta':' · se pondrá solo en tu tarjeta');av=`<div class="bgth big"${bgA(gf.bg)}></div>`}}
+  if(kind==='saved'){const mn=advMn(i);em='📦';tt='¡Reductor guardado!';sb='−'+mn+' min · actívalo otro día desde el calendario'}
+  else if(kind==='gift'){em=gold?'🏆':'🎁';tt=gf.t;sb=gf.d;if(gf.bg){tt='¡Fondo conseguido!';sb=gf.t.replace(/^Fondo( animado)?: /,'')+(bgOf()===gf.bg?' · ya lo llevas en tu tarjeta':' · se pondrá solo en tu tarjeta');av=`<div class="bgth big"${bgA(gf.bg)}></div>`}}
   else if(ADV_RETOS[i-1]&&ADV_RETOS[i-1].mn){const mn=ADV_RETOS[i-1].mn;em='⏱️';tt='¡−'+mn+' minutos!';sb='Hoy necesitas '+hm(qual(dk()))+' para la racha'}
   else if(ADV_RETOS[i-1]&&ADV_RETOS[i-1].h){const hid=ADV_RETOS[i-1].h;tt='¡'+ADV_HATN[hid]+' conseguido!';sb=hatOf()===hid?'Ya lo llevas puesto en tu foto de perfil':'Equípalo desde tu perfil';av=`<div class="av cosav advav" data-hat="${hid}" style="background:${S.color}">${bb(S.nick||'A')}</div>`}
   else if(i===1){tt='¡Gorro navideño conseguido!';sb=hatOf()==='navidad'?'Ya lo llevas puesto en tu foto de perfil':'Equípalo desde tu perfil';av=`<div class="av cosav advav" data-hat="navidad" style="background:${S.color}">${bb(S.nick||'A')}</div>`}
@@ -152,8 +166,17 @@ function advClick(e){
   if((x=t.closest('[data-adv]'))){advSel=+x.dataset.adv;return advDraw()}
   /* Reclamar: solo el día de hoy y con la misión cumplida (las misiones se cumplen solas, ya no se marcan a mano) */
   if((x=t.closest('[data-adv-claim]'))){const i=+x.dataset.advClaim;if(!today||i!==today)return;const r=advRec(y);
-    if(r.c.includes(i)&&!r.k.includes(i)&&!advIsGift(i)){r.k.push(i);r.k.sort((p,q)=>p-q);const mn=ADV_RETOS[i-1]&&ADV_RETOS[i-1].mn;if(mn){const dk0=dk();r.m[dk0]=(r.m[dk0]||0)+mn}advSave();advDraw();
+    if(r.c.includes(i)&&!r.k.includes(i)&&!advIsGift(i)){const mn=advMn(i);if(mn&&advStrOn())return; /* con la racha de hoy ya activa no se puede reclamar: solo guardar */
+      r.k.push(i);r.k.sort((p,q)=>p-q);if(mn){r.a[i]='';advUse(y,i)}advSave();advDraw();
       const c=document.querySelector('#dlg .adc.sel');if(c)c.classList.add('pop');advBurst('day',i)}
+    return}
+  if((x=t.closest('[data-adv-save]'))){const i=+x.dataset.advSave;if(!today||i!==today||!advMn(i))return;const r=advRec(y);
+    if(r.c.includes(i)&&!r.k.includes(i)){r.k.push(i);r.k.sort((p,q)=>p-q);r.a[i]='';advSave();advDraw();
+      const c=document.querySelector('#dlg .adc.sel');if(c)c.classList.add('pop');advBurst('saved',i)}
+    return}
+  if((x=t.closest('[data-adv-use]'))){const[yy,dd]=x.dataset.advUse.split(':');
+    if(advUse(yy,+dd)){advSave();advDraw();toast('¡Reductor activado! Hoy necesitas '+hm(qual(dk())),3500)}
+    else toast(advStrOn()?'Hoy ya tienes la racha: guárdalo para mañana':'No se pudo activar',3000);
     return}
   if((x=t.closest('[data-adv-gift]'))){const i=+x.dataset.advGift;if(!today||i!==today)return;const r=advRec(y);
     if(r.c.includes(i)&&!r.g.includes(i)){r.g.push(i);r.g.sort((p,q)=>p-q);if(!r.k.includes(i)){r.k.push(i);r.k.sort((p,q)=>p-q)}advSave();advDraw();

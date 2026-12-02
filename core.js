@@ -165,7 +165,7 @@ function clean(p){
   /* Quiz diario: dq = {'AAAA-MM-DD':'rej'|'win'|'lose'} (últimos 400 días) */
   if(o.dq&&typeof o.dq==='object')Object.keys(o.dq).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&['rej','win','lose'].includes(o.dq[k])).sort().slice(-400).forEach(k=>{b.dq[k]=o.dq[k]});
   /* Calendario de adviento: adv = {'AAAA':{c:[días completados],g:[regalos abiertos]}} */
-  if(o.adv&&typeof o.adv==='object')Object.keys(o.adv).filter(y=>/^\d{4}$/.test(y)).forEach(y=>{const v=o.adv[y]||{},f=a=>[...new Set((Array.isArray(a)?a:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=31))].sort((p,q)=>p-q);b.adv[y]={c:f(v.c),g:f(v.g),k:f(v.k),m:advMClean(v.m)}});
+  if(o.adv&&typeof o.adv==='object')Object.keys(o.adv).filter(y=>/^\d{4}$/.test(y)).forEach(y=>{const v=o.adv[y]||{},f=a=>[...new Set((Array.isArray(a)?a:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=31))].sort((p,q)=>p-q);b.adv[y]={c:f(v.c),g:f(v.g),k:f(v.k),m:advMClean(v.m),a:advAClean(v.a)}});
   return b;
 }
 const applyPomo=()=>{POMO[0]=S.pw*60;POMO[1]=S.pb*60};
@@ -225,6 +225,8 @@ const QUAL=3600,QZ_MIN=300,dias=n=>n+(n===1?' día':' días');
 /* Segundos necesarios para que el día k sume a la racha: 1 h, 5 min menos si hoy acertaste el Quiz Diario, 5 min más si fallaste. */
 /* Minutos que te quitan los miniregalos del adviento para la racha del día k (S.adv[año].m = {'AAAA-MM-DD':minutos}, se aplican el día que se reclaman) */
 const advMClean=m=>{const r={};if(m&&typeof m==='object')Object.keys(m).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).forEach(k=>{const n=Math.round(Number(m[k]));if(n>0)r[k]=Math.min(60,n)});return r};
+/* Reductores guardados: a = {díaDelCalendario:'' (guardado, sin usar) | 'AAAA-MM-DD' (activado ese día)} */
+const advAClean=a=>{const r={};if(a&&typeof a==='object')Object.keys(a).forEach(d=>{const n=+d;if(Number.isInteger(n)&&n>=1&&n<=31)r[n]=/^\d{4}-\d{2}-\d{2}$/.test(a[d])?a[d]:''});return r};
 const advMin=k=>Object.values(S.adv||{}).reduce((a,v)=>a+((v&&v.m&&Number(v.m[k]))||0),0);
 const qual=k=>{const r=S.dq&&S.dq[k];return Math.max(600,QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)-advMin(k)*60)};
 function streakCur(){

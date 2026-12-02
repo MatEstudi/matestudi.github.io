@@ -486,15 +486,16 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;}
 const cosOpen={r:false,h:false,b:false};
 function cosSection(eq,hat,bg){
   const tot=stats().total,ri=rankOf(tot),cur=eqRank(tot,eq),hc=hatOf(hat),bc=bgOf(bg),nm=bb(S.nick||'A');
-  const ownH=HATS.filter(h=>h.own()),ownB=BGS.filter(b=>b.own()),ownR=RANKS.map((x,i)=>({x,i})).filter(o=>o.i<=ri&&o.i>0);
+  const ownH=HATS.filter(h=>h.own()),ownB=BGS.filter(b=>b.own()),ownR=RANKS.map((x,i)=>({x,i})).filter(o=>o.i<=ri); /* incluye Naturales (i=0): se puede equipar como cualquier otra */
   /* Cabecera: título desplegable + interruptor SIEMPRE visible (no hace falta abrir la sección para desactivarla) */
   const head=(k,t,n,on,off)=>`<div class="cosg"><button type="button" class="cosfold" data-cos-fold="${k}" aria-expanded="${cosOpen[k]}"><span class="cosh">${t}${on?' · '+n:' · '+off}</span><i class="cosch${cosOpen[k]?' op':''}">▾</i></button><button type="button" class="swt${on?' on':''}" data-cos-on="${k}" role="switch" aria-checked="${on}" aria-label="Activar ${t.toLowerCase()}"></button></div>`;
   const none=t=>`<div class="cosnone">${t}</div>`;
   const rOn=eq!==0,hOn=hat!=='',bOn=bg!=='';
-  return `${head('r','Tarjetas de rango',ownR.length+1,rOn,'desactivadas')}
-  ${cosOpen.r&&rOn?`<div class="cosl">${ownR.length?ownR.map(({x,i})=>`<button type="button" class="cosr${i===cur?' cu':''}" data-eq="${i}" aria-pressed="${i===cur}"><div class="rkb bg${i}">${x.s}</div><div class="n"><b>${x.n}</b><small>${i===cur?'Equipada':'Toca para equipar'}</small></div><span class="rks">${i===cur?'✓':''}</span></button>`).join(''):none('Aún no tienes más tarjetas de rango.')}</div>`:''}
+  /* Las listas se ven aunque estén «desactivadas»: Naturales y «Sin sombrero» son justo ese estado, y desde aquí se puede salir de él */
+  return `${head('r','Tarjetas de rango',ownR.length,rOn,'desactivadas')}
+  ${cosOpen.r?`<div class="cosl">${ownR.map(({x,i})=>`<button type="button" class="cosr${i===cur?' cu':''}" data-eq="${i}" aria-pressed="${i===cur}"><div class="rkb bg${i}">${x.s}</div><div class="n"><b>${x.n}</b><small>${i===cur?'Equipada':'Toca para equipar'}</small></div><span class="rks">${i===cur?'✓':''}</span></button>`).join('')}</div>`:''}
   <div style="margin-top:14px"></div>${head('h','Sombreros',ownH.length,hOn,'desactivados')}
-  ${cosOpen.h&&hOn?`<div class="cosl">${ownH.length?ownH.map(h=>`<button type="button" class="cosr${h.id===hc?' cu':''}" data-hat-eq="${h.id}" aria-pressed="${h.id===hc}"><div class="av cosav" data-hat="${h.id}" style="background:${S.color}">${nm}</div><div class="n"><b>${h.n}</b><small>${h.id===hc?'Equipado':'Toca para equipar'}</small></div><span class="rks">${h.id===hc?'✓':''}</span></button>`).join(''):none('Aún no tienes ningún sombrero.')}</div>`:''}`;
+  ${cosOpen.h?`<div class="cosl"><button type="button" class="cosr${hc===''?' cu':''}" data-hat-eq="none" aria-pressed="${hc===''}"><div class="av cosav" style="background:${S.color}">${nm}</div><div class="n"><b>Sin sombrero</b><small>${hc===''?'Equipado':'Toca para equipar'}</small></div><span class="rks">${hc===''?'✓':''}</span></button>${ownH.length?ownH.map(h=>`<button type="button" class="cosr${h.id===hc?' cu':''}" data-hat-eq="${h.id}" aria-pressed="${h.id===hc}"><div class="av cosav" data-hat="${h.id}" style="background:${S.color}">${nm}</div><div class="n"><b>${h.n}</b><small>${h.id===hc?'Equipado':'Toca para equipar'}</small></div><span class="rks">${h.id===hc?'✓':''}</span></button>`).join(''):none('Aún no tienes ningún sombrero.')}</div>`:''}`;
 }
 function settings(){
   const d=$('#dlg'),acc=fb.acct;

@@ -722,3 +722,15 @@ dialog:has(.dx) h2:first-of-type,dialog:has(.dx) .qzs{padding-right:34px}
 .day-tip .dtr em{font-style:normal;color:var(--ink);font-weight:600;white-space:nowrap}
 .day-tip::before{left:calc(50% + var(--ax,0px))}
 .day-tip{opacity:1}
+/* Reductores guardados y reclamo bloqueado */
+.adm .acts button:disabled{opacity:.45;animation:none!important;box-shadow:none!important;cursor:not-allowed;filter:grayscale(.4)}
+.adm .acts button.claim span:only-child{animation:none}
+.adm .acts .ghost{width:100%}
+.adt small.adsvn,.adm>small.adsvn,.adm small.adsvn{display:block;margin-top:8px;color:var(--mut);font-size:12.5px;line-height:1.4}
+.adm .acts+small.adsvn{text-align:center}
+.adsv{margin-top:10px}
+.adsl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.adsr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,transparent)}
+.adsr small{color:var(--mut);font-size:12px;margin-left:4px}
+.adsr .mini{padding:8px 14px;border-radius:12px;font-size:13.5px}
+.adsr .mini:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}

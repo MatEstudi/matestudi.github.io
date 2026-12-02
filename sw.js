@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matestudi-v3.1.1';
+const CACHE_NAME = 'matestudi-v3.1.2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
