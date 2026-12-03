@@ -18,7 +18,8 @@ const HATS=[
   {id:'corona',n:'Corona dorada',how:'Cumple la misión del día 18 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',18)},
   {id:'halo',n:'Aureola de ángel',how:'Cumple la misión del día 19 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',19)},
   {id:'caramelo',n:'Gorro de caramelo',how:'Cumple la misión del día 22 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',22)},
-  {id:'luces',n:'Gorro con lucecitas',how:'Cumple la misión del día 23 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',23)}];
+  {id:'luces',n:'Gorro con lucecitas',how:'Cumple la misión del día 23 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',23)},
+  {id:'dorado',n:'Gorro dorado + aura',how:'Cumple la misión del día 24 del calendario de adviento y abre el regalo dorado ese mismo día',own:()=>advHas('g',24)}];
 const hatOwned=id=>{const h=HATS.find(x=>x.id===id);return !!h&&h.own()};
 const hatOf=(hat=S.hat)=>{if(hat==='')return '';if(hat&&hatOwned(hat))return hat;const o=HATS.filter(h=>h.own());return hat==null&&o.length?o[o.length-1].id:''};
 const hatA=id=>!S.hh&&HATS.some(h=>h.id===id)?` data-hat="${id}"`:'';
@@ -28,11 +29,15 @@ const advHas=(k,d)=>Object.values(S.adv||{}).some(v=>v&&Array.isArray(v[k])&&v[k
 const BGS=[
   {id:'cabana',n:'Cabaña navideña',day:7,how:'Cumple la misión del día 7 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',7)},
   {id:'luna',n:'Luna y trineo',day:14,how:'Cumple la misión del día 14 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',14)},
-  {id:'nevada',n:'Cabaña nevada (animado)',day:21,how:'Cumple la misión del día 21 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',21)}];
+  {id:'nevada',n:'Cabaña nevada (animado)',day:21,how:'Cumple la misión del día 21 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',21)},
+  {id:'dorado',n:'Banner dorado (animado)',day:24,how:'Cumple la misión del día 24 del calendario de adviento y abre el regalo dorado ese mismo día',own:()=>advHas('g',24)}];
 const bgOwned=id=>{const b=BGS.find(x=>x.id===id);return !!b&&b.own()};
 const bgOf=(bg=S.bg)=>{if(bg==='')return '';if(bg&&bgOwned(bg))return bg;const o=BGS.filter(b=>b.own());return bg==null&&o.length?o[o.length-1].id:''};
 const bgA=id=>BGS.some(b=>b.id===id)?` data-pbg="${id}"`:'';
 const pbgA=m=>{const b=m.me?bgOf():m.bg;return b?bgA(b):''};
+/* Aura del gorro dorado: en cada .av[data-hat=dorado] se mete <i class="gau"> (corona de hojas + estrellas en órbita, ver style.css). Se hace aquí para no tocar cada sitio donde se pinta un avatar. */
+const gauFix=r=>{const a=r.matches&&r.matches('.av[data-hat=dorado]')?[r]:[];a.push(...(r.querySelectorAll?r.querySelectorAll('.av[data-hat=dorado]'):[]));a.forEach(e=>{if(!e.querySelector(':scope>.gau'))e.insertAdjacentHTML('afterbegin','<i class="gau"><b class="gw"></b><b class="go"><u></u><u></u><u></u></b></i>')})};
+new MutationObserver(ms=>ms.forEach(m=>{m.addedNodes.forEach(n=>n.nodeType===1&&gauFix(n));if(m.target.matches&&m.target.matches('.av[data-hat=dorado]'))gauFix(m.target)})).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-hat']});gauFix(document);
 const DEFAULT_SUBS=['fonaments','algebra','analisi'];
 const NOWRAP='otros'; // no cuenta para «más/menos estudiada» ni «asignatura en alza/caída» del Recap
 const IDS=Object.keys(SUBJ),COLORS=['#6366f1','#10b981','#f43f5e','#f59e0b','#8b5cf6','#0ea5e9','#ec4899','#14b8a6'];
@@ -194,15 +199,40 @@ function addTime(id,d){
   const w=wkRec(dk(wkStart()),true);w.h[new Date().getHours()]+=d;w[S.mode==='pomo'?'p':'f']+=d;
 }
 function tick(){
-  const now=Date.now(),d=Math.floor((now-last)/1000);if(d<1||!S.run)return;last+=d*1000;
+  const now=Date.now();let d=Math.floor((now-last)/1000);if(d<1||!S.run)return;last+=d*1000;
   if(S.mode==='free'){S.cur+=d;S.curAt=now;addTime(S.run,d)}
-  else{S.rem-=d;if(S.phase===0){S.cur+=d;S.curAt=now;addTime(S.run,d)}
-    if(S.rem<=0){bell();if(S.phase===0){endSession('Pomodoro');S.phase=1;S.rem=POMO[1];toast('Pomodoro completado. Descansa '+S.pb+' minutos.')}
-      else{S.phase=0;S.rem=POMO[0];S.run=null;stop();toast('Descanso terminado.');render()}}}
+  else{
+    /* Pomodoro: los segundos se reparten por fases. Si el navegador retrasó el tick (pestaña en segundo plano),
+       solo cuenta como estudio lo que cabe en el Pomodoro; el resto pasa al descanso en vez de sumarse como estudio. */
+    let rang=false;
+    while(d>0&&S.run){
+      const u=Math.min(d,Math.max(S.rem,1));d-=u;S.rem-=u;
+      if(S.phase===0){S.cur+=u;S.curAt=now;addTime(S.run,u)}
+      if(S.rem<=0){
+        if(!rang){rang=true;bell()}
+        if(S.phase===0){endSession('Pomodoro');S.phase=1;S.rem=POMO[1];toast('Pomodoro completado. Descansa '+S.pb+' minutos.')}
+        else{S.phase=0;S.rem=POMO[0];stop();toast('Descanso terminado.');render()}
+      }
+    }
+  }
   paint();if(++tick5%30===0)sync();save();
 }
-function start(){if(!loop){last=Date.now();loop=setInterval(tick,300)}}
-function stop(){clearInterval(loop);loop=null;S.run=null}
+/* Mientras corre el cronómetro: pantalla encendida (si el navegador lo permite) y título «🟢 Estudiando» sin mostrar horas. */
+const BASE_TITLE=document.title;let wl=null,wlBusy=false;
+async function runFx(){
+  document.title=S.run?'🟢 Estudiando':BASE_TITLE;
+  if(wlBusy||!('wakeLock' in navigator))return;wlBusy=true;
+  let bad=false;
+  try{
+    if(S.run&&!document.hidden){if(!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}
+    else if(wl){const w=wl;wl=null;await w.release()}
+  }catch(e){wl=null;bad=true}
+  wlBusy=false;
+  if(!bad&&!!wl!==!!(S.run&&!document.hidden))runFx(); // el estado cambió mientras se pedía o soltaba el bloqueo
+}
+document.addEventListener('visibilitychange',runFx);
+function start(){if(!loop){last=Date.now();loop=setInterval(tick,300)}runFx()}
+function stop(){clearInterval(loop);loop=null;S.run=null;runFx()}
 function toggle(){
   if(S.run){stop();toast('Pausado')}
   else{appOpenTime=Date.now();load2();S.run=S.sel;start()}
