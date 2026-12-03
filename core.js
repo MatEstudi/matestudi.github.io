@@ -18,8 +18,7 @@ const HATS=[
   {id:'corona',n:'Corona dorada',how:'Cumple la misión del día 18 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',18)},
   {id:'halo',n:'Aureola de ángel',how:'Cumple la misión del día 19 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',19)},
   {id:'caramelo',n:'Gorro de caramelo',how:'Cumple la misión del día 22 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',22)},
-  {id:'luces',n:'Gorro con lucecitas',how:'Cumple la misión del día 23 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',23)},
-  {id:'dorado',n:'Gorro dorado + aura',how:'Cumple la misión del día 24 del calendario de adviento y abre el regalo dorado ese mismo día',own:()=>advHas('g',24)}];
+  {id:'luces',n:'Gorro con lucecitas',how:'Cumple la misión del día 23 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',23)}];
 const hatOwned=id=>{const h=HATS.find(x=>x.id===id);return !!h&&h.own()};
 const hatOf=(hat=S.hat)=>{if(hat==='')return '';if(hat&&hatOwned(hat))return hat;const o=HATS.filter(h=>h.own());return hat==null&&o.length?o[o.length-1].id:''};
 const hatA=id=>!S.hh&&HATS.some(h=>h.id===id)?` data-hat="${id}"`:'';
@@ -29,15 +28,11 @@ const advHas=(k,d)=>Object.values(S.adv||{}).some(v=>v&&Array.isArray(v[k])&&v[k
 const BGS=[
   {id:'cabana',n:'Cabaña navideña',day:7,how:'Cumple la misión del día 7 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',7)},
   {id:'luna',n:'Luna y trineo',day:14,how:'Cumple la misión del día 14 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',14)},
-  {id:'nevada',n:'Cabaña nevada (animado)',day:21,how:'Cumple la misión del día 21 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',21)},
-  {id:'dorado',n:'Banner dorado (animado)',day:24,how:'Cumple la misión del día 24 del calendario de adviento y abre el regalo dorado ese mismo día',own:()=>advHas('g',24)}];
+  {id:'nevada',n:'Cabaña nevada (animado)',day:21,how:'Cumple la misión del día 21 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',21)}];
 const bgOwned=id=>{const b=BGS.find(x=>x.id===id);return !!b&&b.own()};
 const bgOf=(bg=S.bg)=>{if(bg==='')return '';if(bg&&bgOwned(bg))return bg;const o=BGS.filter(b=>b.own());return bg==null&&o.length?o[o.length-1].id:''};
 const bgA=id=>BGS.some(b=>b.id===id)?` data-pbg="${id}"`:'';
 const pbgA=m=>{const b=m.me?bgOf():m.bg;return b?bgA(b):''};
-/* Aura del gorro dorado: en cada .av[data-hat=dorado] se mete <i class="gau"> (corona de hojas + estrellas en órbita, ver style.css). Se hace aquí para no tocar cada sitio donde se pinta un avatar. */
-const gauFix=r=>{const a=r.matches&&r.matches('.av[data-hat=dorado]')?[r]:[];a.push(...(r.querySelectorAll?r.querySelectorAll('.av[data-hat=dorado]'):[]));a.forEach(e=>{if(!e.querySelector(':scope>.gau'))e.insertAdjacentHTML('afterbegin','<i class="gau"><b class="gw"></b><b class="go"><u></u><u></u><u></u></b></i>')})};
-new MutationObserver(ms=>ms.forEach(m=>{m.addedNodes.forEach(n=>n.nodeType===1&&gauFix(n));if(m.target.matches&&m.target.matches('.av[data-hat=dorado]'))gauFix(m.target)})).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-hat']});gauFix(document);
 const DEFAULT_SUBS=['fonaments','algebra','analisi'];
 const NOWRAP='otros'; // no cuenta para «más/menos estudiada» ni «asignatura en alza/caída» del Recap
 const IDS=Object.keys(SUBJ),COLORS=['#6366f1','#10b981','#f43f5e','#f59e0b','#8b5cf6','#0ea5e9','#ec4899','#14b8a6'];
