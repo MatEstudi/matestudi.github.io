@@ -6,13 +6,13 @@
    Misiones (edita ADV_MIS, una por día):  's45' = estudia 45 min hoy · 'r' = activa la racha de hoy · 'g' = contribuye a la racha global.
    Progreso en S.adv = { 'AAAA': { c:[días con misión cumplida], k:[días con recompensa reclamada], g:[días con regalo abierto], m:{minutos de racha} } } (se guarda también en la cuenta). */
 const ADV_DAYS=24,ADV_GIFT_DAYS=[7,14,21,24],ADV_DEBUG_DAY=0; /* ADV_DEBUG_DAY=10 simula que hoy es el día 10 (0 = fecha real) */
-const ADV_GLOBAL_MIN=20; /* minutos que tienes que aportar hoy en la misión 'g' (además, la comunidad debe cumplir el objetivo del día) */
+const ADV_GLOBAL_MIN=20; /* minutos que tienes que aportar hoy en la misión 'g' (basta con tus minutos: no hace falta que la comunidad cumpla el objetivo) */
 const ADV_MIS=['s30','r','s45','g','s60','r','s15','g','s40','r','s50','g','s65','s15','s35','g','s55','r','s70','g','s15','r','s45','s15']; /* días de regalo (7, 14, 21 y 24): misión fácil de 15 min */
 const advMi=c=>c[0]==='s'?{k:'s',m:+c.slice(1)}:{k:c};
 const advFmt=m=>m<60?m+' min':m%60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h':(m/60)+' h';
 const ADV_RETOS=ADV_MIS.map(c=>{const mi=advMi(c);return mi.k==='s'?{mi,t:'Estudia '+advFmt(mi.m),d:'Acumula '+advFmt(mi.m)+' de estudio hoy.'}
   :mi.k==='r'?{mi,t:'Activa la racha de hoy',d:'Estudia lo necesario para que el día de hoy sume a tu racha.'}
-  :{mi,t:'Contribuye a la racha global',d:'Aporta al menos '+ADV_GLOBAL_MIN+' min y consigue que la comunidad cumpla el objetivo de hoy.'}});
+  :{mi,t:'Contribuye a la racha global',d:'Aporta al menos '+ADV_GLOBAL_MIN+' min a la racha global hoy.'}});
 ADV_RETOS[0].r='🎅 Gorro navideño (sombrero para tu foto de perfil)'; /* recompensa opcional: campo r */
 
 /* MiniRegalos (semanas 1-3: 3 por semana contando el gorro del día 1; semana 4: solo caben 2). Reparto aleatorio fijo: h = sombrero · mn = minutos menos para la racha del día en que se reclama. */
@@ -55,20 +55,12 @@ function advBadge(){
   b.setAttribute('aria-label',p.length?'Calendario de adviento: tienes recompensas por reclamar':'Calendario de adviento');
 }
 /* ---------- Misiones: progreso de hoy y cumplimiento automático ---------- */
-let advGc={at:0,v:null};
-function advComm(){ /* estado de la racha comunitaria de hoy (solo con cuenta y conexión); se cachea unos segundos */
-  if(Date.now()-advGc.at<4000)return advGc.v;
-  let v=null;try{if(fb.ok&&fb.acct&&S.nick)v=commStats(members())}catch(e){}
-  advGc={at:Date.now(),v};return v;
-}
 function advProg(mi){
   const k=dk(),td=day(k);
   if(mi.k==='s'){const T=mi.m*60;return{ok:td>=T,pct:td/T*100,txt:hm(td)+' de '+hm(T)}}
   if(mi.k==='r'){const T=qual(k);return{ok:td>=T,pct:td/T*100,txt:hm(td)+' de '+hm(T)+' para la racha de hoy'}}
-  const T=ADV_GLOBAL_MIN*60,cs=advComm(),G=cgGoal(k);
-  if(!cs)return{ok:false,pct:Math.min(50,td/T*50),txt:'Necesitas tener cuenta y conexión para aportar a la comunidad.'};
-  return{ok:td>=T&&cs.done,pct:Math.min(50,td/T*50)+Math.min(50,cs.today/(G*3600)*50),
-    txt:'Tú: '+hm(Math.min(td,T))+' de '+hm(T)+' · Comunidad: '+hm(cs.today)+' de '+G+' h'};
+  const T=ADV_GLOBAL_MIN*60;
+  return{ok:td>=T,pct:td/T*100,txt:'Tu aportación: '+hm(Math.min(td,T))+' de '+hm(T)}
 }
 const advShown=()=>{const d=document.getElementById('dlg');return !!(d&&d.open&&d.querySelector('.adg7'))};
 /* Marca sola la misión de hoy como cumplida en cuanto se cumple (no se repinta dentro de render para no anidarlo) */
