@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="MatEstudi">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="light dark">
-<script>document.documentElement.dataset.t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'</script>
+<script>if(/[?&]view=mini(&|$)/.test(location.search))document.documentElement.classList.add('mini');document.documentElement.dataset.t=(document.documentElement.classList.contains('mini')||matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'</script>
 <script>addEventListener('error',function(e){if(!e.message||/^Script error|ResizeObserver/.test(e.message))return;var d=document.getElementById('errb')||document.body.appendChild(Object.assign(document.createElement('pre'),{id:'errb'}));d.style.cssText='position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px;background:#7f1d1d;color:#fff;font:12px monospace;z-index:999;white-space:pre-wrap';d.textContent+='Error: '+e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')\n';d.onclick=function(){d.remove()};clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},8000)});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=Noto+Sans+Math&display=swap" rel="stylesheet">
@@ -39,6 +39,7 @@
   </nav>
   <main id="main"></main>
 </div>
+<button type="button" id="full" class="mini-only" title="Abrir MatEstudi completo (cuenta, ajustes, estadísticas)" aria-label="Abrir MatEstudi completo">⤢</button>
 <dialog id="dlg"></dialog>
 <div id="toast" popover="manual" role="status"></div>
 

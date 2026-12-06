@@ -1,6 +1,7 @@
 /* ---------- Interfaz ---------- */
 const DARKQ=matchMedia('(prefers-color-scheme: dark)');DARKQ.addEventListener('change',()=>setAcc());
-function setAcc(){const r=document.documentElement;r.dataset.t=DARKQ.matches?'dark':'light';r.style.setProperty('--acc',SUBJ[S.sel].c)}
+const MINI=document.documentElement.classList.contains('mini'); /* ?view=mini: vista compacta para el panel del notch (app de Mac) */
+function setAcc(){const r=document.documentElement;r.dataset.t=(MINI||DARKQ.matches)?'dark':'light';r.style.setProperty('--acc',SUBJ[S.sel].c)}
 function paint(){
   const st=stats(),gD=S.goalD*3600,gW=S.goalW*3600,t=$('#tm');if(!t)return;
   t.textContent=clock(S.mode==='free'?S.cur:S.rem);
@@ -433,6 +434,7 @@ function rankView(ms){
 function hdr(){const e=$('#mename');if(e)e.innerHTML=esc(S.nick||'Tu nombre')+(S.nick?rkT(stats().total):'')}
 const NAVV=['study','stats','group'];let lastKey='',showGlob=false;
 function render(){
+  if(MINI)S.view='study';
   setAcc();
   const nv=$('#nav');nv.style.setProperty('--i',Math.max(0,NAVV.indexOf(S.view)));
   nv.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
@@ -443,6 +445,7 @@ function render(){
   if(mn._h!==html){mn.innerHTML=html;mn._h=html} /* si no cambió nada, no se toca el DOM: no se corta el scroll ni se reinician animaciones */
   segAnim();
   if(S.view==='study')paint();
+  if(MINI){const c=document.querySelector('.chip.on');if(c)c.scrollIntoView({inline:'nearest',block:'nearest'})}
   if(S.view==='group'&&(S.gv==='friends'||showGlob))fixTrain();
 }
 
@@ -568,6 +571,7 @@ document.addEventListener('click',e=>{
   const t=e.target,q=s=>t.closest(s);let x;
   if((x=q('#nav button')))return S.view=x.dataset.v,render();
   if((x=q('[data-sub]'))){if(S.run)return toast('Pausa el cronómetro para cambiar de asignatura');S.sel=x.dataset.sub;save();return render()}
+  if(q('#full')){const m=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.notch;return m?m.postMessage('openFull'):window.open(location.pathname,'_blank')}
   if(q('#go')){initNotif(true);return toggle()}
   if(q('#fin'))return finish();
   if(q('[data-rk]'))return rkOpen=!rkOpen,render();
