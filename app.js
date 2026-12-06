@@ -29,7 +29,7 @@ function segAnim(){document.querySelectorAll('.pill[data-sg]').forEach(e=>{const
 function study(){
   const circ=2*Math.PI*45,f0=ringFrac();ringPrev=f0;
   return `<div class="card focus${S.run?' run':''}">
-  <div class="chips">${studyIds().map(i=>`<button class="chip ${i===S.sel?'on':''}" data-sub="${i}"><b style="background:${SUBJ[i].c}"></b>${SUBJ[i].sh||SUBJ[i].n}</button>`).join('')}</div>
+  <div class="chips">${studyIds().map(i=>`<button class="chip ${i===S.sel?'on':''}" data-sub="${i}"><b style="background:${SUBJ[i].c}"></b><span>${SUBJ[i].sh||SUBJ[i].n}</span></button>`).join('')}</div>
   <div class="ring"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="45" style="stroke-width:5"/><circle class="pg" id="pg" cx="50" cy="50" r="45" style="stroke-width:5;stroke-dasharray:${circ};stroke-dashoffset:${circ*(1-f0)};stroke-opacity:${f0>.002?1:0}"/></svg>
   <div class="clock"><b id="tm"></b><span id="sub"></span></div></div>
   <div class="ctl"><button class="go" id="go">${S.run?'Pausar':(S.cur>0||(S.mode==='pomo'&&S.rem<POMO[S.phase]))?'Reanudar':'Empezar'}</button>${S.cur>0||S.run?'<button class="sec" id="fin">Terminar</button>':''}</div>
