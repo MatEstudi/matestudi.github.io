@@ -778,24 +778,40 @@ dialog:has(.dx) h2:first-of-type,dialog:has(.dx) .qzs{padding-right:34px}
 /* ===== Vista compacta para el notch (?view=mini) ===== */
 .mini-only{display:none}
 html.mini,html.mini body{background:transparent!important;min-height:0;height:100%;overflow:hidden}
-html.mini body{padding:0}
+html.mini{padding:0!important;margin:0}
+html.mini body{padding:0!important}
 html.mini body::before,html.mini body::after{display:none}
-html.mini header,html.mini nav,html.mini .row,html.mini #errb{display:none!important}
-html.mini .wrap{max-width:none;margin:0;padding:0}
-html.mini .mini-only{display:grid;place-items:center;position:fixed;top:0;right:0;z-index:5;width:26px;height:26px;border-radius:8px;font-size:15px;color:var(--mut);background:transparent}
-html.mini .mini-only:hover{color:var(--ink);background:rgba(255,255,255,.1)}
-html.mini .card.focus{display:grid;grid-template-columns:116px 1fr;grid-template-rows:auto auto auto;grid-template-areas:"chips chips" "ring ctl" "ring mode";align-content:center;align-items:center;gap:8px 14px;padding:0;margin:0;text-align:left;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-html.mini .focus .chips{grid-area:chips;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:5px;margin-right:30px;scrollbar-width:none}
+html.mini header,html.mini nav,html.mini #errb{display:none!important}
+html.mini .wrap{max-width:none;margin:0;padding:0;height:100%}
+html.mini .mini-only{display:grid;place-items:center;position:fixed;top:0;right:0;z-index:5;width:24px;height:24px;border-radius:8px;font-size:14px;color:var(--mut);background:transparent;transition:.15s}
+html.mini .mini-only:hover{color:var(--ink);background:rgba(255,255,255,.12)}
+/* la cuadrícula la forma #main; la tarjeta de estudio y la fila de estadísticas "se disuelven" en ella */
+html.mini #main{display:grid;height:100%;grid-template-columns:124px 100px 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"chips chips chips" "streak ring ctl" "streak ring mode";column-gap:14px;row-gap:8px;align-items:center;padding-right:2px}
+html.mini .card.focus,html.mini .row{display:contents}
+html.mini .row>.card.st:not(#stk-card){display:none}
+/* asignaturas: todas las de tu cuenta, en filas (hasta 2; si hay más, scroll vertical) */
+html.mini .focus .chips{grid-area:chips;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px;max-height:58px;overflow-y:auto;margin-right:28px;scrollbar-width:none;align-self:start}
 html.mini .focus .chips::-webkit-scrollbar{display:none}
-html.mini .focus .chip{flex:none;padding:4px 10px;font-size:12px;gap:6px}
+html.mini .focus .chip{flex:none;padding:4px 10px;font-size:12px;gap:6px;line-height:1.35}
 html.mini .focus .chip b{width:7px;height:7px}
-html.mini .focus .ring{grid-area:ring;width:104px;margin:0 auto}
-html.mini .focus .clock{padding:0 12px}
+/* reloj */
+html.mini .focus .ring{grid-area:ring;width:100px;margin:0;justify-self:center}
+html.mini .focus .ring svg circle{stroke-width:6!important}
+html.mini .focus .clock{padding:0 10px;justify-items:center;text-align:center}
 html.mini .focus .clock b{font-size:20px}
-html.mini .focus .clock span{font-size:9px;max-width:80px;margin:0 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
-html.mini .focus .ctl{grid-area:ctl;margin:0;justify-content:flex-start;gap:8px}
-html.mini .focus .go{padding:10px 26px;font-size:14px}
-html.mini .focus .sec{padding:10px 14px;font-size:13px}
-html.mini .focus .seg{grid-area:mode;margin:0;justify-self:start}
-html.mini .focus .seg.pill button{padding:5px 11px;font-size:12px}
-html.mini .focus .clock{justify-items:center;text-align:center}
+html.mini .focus .clock span{font-size:9px;max-width:76px;margin:0 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* botones */
+html.mini .focus .ctl{grid-area:ctl;margin:0;justify-content:flex-start;gap:8px;align-self:end}
+html.mini .focus .go{padding:9px 20px;font-size:14px}
+html.mini .focus .sec{padding:9px 12px;font-size:13px}
+html.mini .focus .seg{grid-area:mode;margin:0;justify-self:start;align-self:start}
+html.mini .focus .seg.pill button{padding:5px 10px;font-size:12px}
+/* racha */
+html.mini #stk-card{grid-area:streak;align-self:stretch;min-height:0;margin:0;padding:9px 10px 8px;border-radius:16px;display:flex;flex-direction:column;cursor:default;transform:none!important}
+html.mini #stk-card .lb{height:auto;font-size:10px}
+html.mini #stk-card .lb .fl{width:22px;height:22px}
+html.mini #stk-card>b{font:700 19px/1.1 var(--f1);margin:3px 0 0}
+html.mini #stk-card small{font-size:10px;margin-top:2px;min-height:12px}
+html.mini #stk-card .chk{margin-top:auto;padding-top:4px;gap:2px}
+html.mini #stk-card .chk span{font-size:8px;gap:1px}
+html.mini #stk-card .chk i{max-width:13px;font-size:8px}

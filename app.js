@@ -569,6 +569,7 @@ function settings(){
 /* ---------- Eventos ---------- */
 document.addEventListener('click',e=>{
   const t=e.target,q=s=>t.closest(s);let x;
+  if(MINI&&(q('[data-stk]')||q('#today-card')))return; /* en el notch no se abren diálogos grandes */
   if((x=q('#nav button')))return S.view=x.dataset.v,render();
   if((x=q('[data-sub]'))){if(S.run)return toast('Pausa el cronómetro para cambiar de asignatura');S.sel=x.dataset.sub;save();return render()}
   if(q('#full')){const m=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.notch;return m?m.postMessage('openFull'):window.open(location.pathname,'_blank')}
