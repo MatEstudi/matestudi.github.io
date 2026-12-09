@@ -500,9 +500,6 @@ function rkSwap(){
 }
 function hdr(){const e=$('#mename');if(e)e.innerHTML=esc(S.nick||'Tu nombre')+(S.nick?rkT(stats().total):'')}
 const NAVV=['study','stats','group'];let lastKey='',showGlob=false;
-/* Las animaciones en bucle (decimales de π, etc.) se anclan al reloj de la página: al volver a pintar
-   la vista siguen justo donde iban en vez de empezar de cero, así que no se nota ningún corte */
-function loopSync(root){try{root.getAnimations({subtree:true}).forEach(a=>{const t=a.effect&&a.effect.getTiming();if(t&&t.iterations===Infinity&&t.fill!=='backwards'&&t.fill!=='both')a.startTime=0})}catch(e){}}
 function render(){
   if(MINI)S.view='study';
   setAcc();
@@ -512,7 +509,7 @@ function render(){
   syncListeners();
   const mn=$('#main'),html=S.view==='study'?study():S.view==='stats'?statsView():group();
   if(statTip){statTip.remove();statTip=null}
-  if(mn._h!==html){mn.innerHTML=html;mn._h=html;loopSync(mn)} /* si no cambió nada, no se toca el DOM: no se corta el scroll ni se reinician animaciones */
+  if(mn._h!==html){mn.innerHTML=html;mn._h=html} /* si no cambió nada, no se toca el DOM: no se corta el scroll ni se reinician animaciones */
   segAnim();
   if(S.view==='study')paint();
   if(MINI){const c=document.querySelector('.chip.on');if(c)c.scrollIntoView({inline:'nearest',block:'nearest'})}

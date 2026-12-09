@@ -447,7 +447,7 @@ dialog>.acts button{padding:13px 16px;border-radius:16px}
 @keyframes rkorb{to{transform:rotate(360deg)}}
 
 /* Animaciones de la tarjeta grande desde 𝕀: decimales que suben, pulso que recorre la curva (ℂ ya gira) */
-.rk .dc.pi .mv{animation:rkpi 120s linear infinite}
+.rk .dc.pi .mv{animation:rkpi 200s linear infinite}
 @media (prefers-reduced-motion:reduce){.rk .dc.pi .mv{animation:none}}
 @keyframes rkpi{to{transform:translateY(-50%)}}
 .rk.k4 .cv2{stroke-dasharray:.05 .95;stroke-dashoffset:0;opacity:.95;filter:drop-shadow(0 0 5px #fff);animation:rkrun 5s 1.9s linear infinite backwards}
@@ -868,7 +868,8 @@ html.mini #stk-card .chk .hoy i{box-shadow:0 0 0 1.5px var(--ink);margin:0 1px}
 .irrfx i{position:absolute;left:var(--x);top:var(--y);width:13px;height:13px;margin:-6px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 5px #fff);opacity:0;animation:irrtw 2.2s ease-in-out var(--d) infinite}
 @keyframes irrtw{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(90deg)}}
 /* avatar con aura, cifras con brillo */
-.rc3 .av{box-shadow:0 0 0 2px #fff,0 0 16px 4px rgba(167,243,208,.95)}
+.rc3 .av{box-shadow:0 0 0 2px #fff,0 0 16px 4px rgba(167,243,208,.95);animation:irrav 2.2s ease-in-out infinite}
+@keyframes irrav{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .rc3 .m0 .n>b,.rc3 .fs b,.rc3.m>.n>b{text-shadow:0 0 10px rgba(255,255,255,.65),0 1px 6px rgba(0,0,0,.25)}
 .rc3 .fs{border-top-color:rgba(255,255,255,.45)}
 .rc3 .fs>div{padding:6px 4px;border-radius:12px;background:rgba(255,255,255,.14);text-align:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -897,7 +898,7 @@ html.mini #stk-card .chk .hoy i{box-shadow:0 0 0 1.5px var(--ink);margin:0 1px}
 .rlfx b{position:absolute;left:-14%;top:var(--y);font:700 14px var(--fm);color:#fff;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.55);text-shadow:0 0 8px rgba(255,255,255,.9);box-shadow:0 0 12px rgba(253,224,71,.7);opacity:0;animation:rlfloat 7.5s linear var(--d) infinite}
 @keyframes rlfloat{0%{left:-14%;transform:translateY(0) scale(.8);opacity:0}10%{opacity:.95}50%{transform:translateY(-7px) scale(1)}85%{opacity:.9}100%{left:104%;transform:translateY(0) scale(.9);opacity:0}}
 .rlfx i{position:absolute;left:var(--x);top:var(--y);width:14px;height:14px;margin:-7px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 5px #fef08a);opacity:0;animation:irrtw 2s ease-in-out var(--d) infinite}
-.rc4 .av{box-shadow:0 0 0 2px #fff,0 0 16px 4px rgba(253,224,71,.95)}
+.rc4 .av{box-shadow:0 0 0 2px #fff,0 0 16px 4px rgba(253,224,71,.95);animation:irrav 2.2s ease-in-out infinite}
 .rc4 .av::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#fff,transparent 30%,#fde047 55%,transparent 80%,#fff);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));animation:rkspin 2.6s linear infinite}
 
 /* ℂ */
@@ -917,7 +918,7 @@ html.mini #stk-card .chk .hoy i{box-shadow:0 0 0 1.5px var(--ink);margin:0 1px}
 .cxfx b sup{font-size:.62em;line-height:0}
 @keyframes cxdrift{0%{transform:translate(0,0) rotate(-6deg) scale(.7);opacity:0}12%{opacity:.95}30%{transform:translate(10px,-38px) rotate(4deg) scale(.95)}55%{transform:translate(-8px,-72px) rotate(-3deg) scale(1)}80%{transform:translate(8px,-104px) rotate(3deg) scale(1);opacity:.8}100%{transform:translate(0,-134px) rotate(0) scale(1);opacity:0}}
 .cxfx i{position:absolute;left:var(--x);top:var(--y);width:12px;height:12px;margin:-6px;background:#e0f2fe;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 5px #67e8f9);opacity:0;animation:irrtw 2.4s ease-in-out var(--d) infinite}
-.rc5 .av{box-shadow:0 0 0 2px #fff,0 0 16px 4px rgba(103,232,249,.9)}
+.rc5 .av{box-shadow:0 0 0 2px #fff,0 0 16px 4px rgba(103,232,249,.9);animation:irrav 2.4s ease-in-out infinite}
 .rc5 .av::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#67e8f9,transparent 30%,#f0abfc 55%,transparent 80%,#67e8f9);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));animation:rkspin 2.2s linear infinite reverse}
 
 /* texto con brillo y estadísticas en cristal (ℝ y ℂ) */
