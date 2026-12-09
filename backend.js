@@ -122,7 +122,7 @@ function sync(force,final){
   const row=()=>({nickname:S.nick,avatar_color:S.color,total_seconds:st.total,today_seconds:num(st.today,86400),today_date_key:st.todayKey,
     weekly_seconds:num(st.week,604800),week_start_key:st.weekKey,streak:num(sk.n,36500),streak_end:sk.end,best_streak:num(bs,36500),ww,crs:S.crs,...(noGs?{}:{gs}),
     online,active:online?a:null,since:online&&S.run?new Date(now-S.cur*1000).toISOString():null,last_seen:iso,updated_at:iso});
-  const sig=JSON.stringify([S.nick,S.color,online,a,Math.floor(st.total/60),Math.floor(st.today/60),Math.floor(st.week/60),sk.n,sk.end,bs,ww.map(w=>[w.k,Math.floor(w.t/60)]),Object.entries(gs).map(([g,x])=>[g,Math.floor(x.t/60),Math.floor(x.d/60),Math.floor(x.w/60),x.s,x.q,x.h,x.dl[0]])]);
+  const sig=JSON.stringify([S.nick,S.color,online,a,Math.floor(st.total/60),Math.floor(st.today/60),Math.floor(st.week/60),sk.n,sk.end,bs,ww.map(w=>[w.k,Math.floor(w.t/60)]),Object.entries(gs).map(([g,x])=>[g,Math.floor(x.t/60),Math.floor(x.d/60),Math.floor(x.w/60),x.s,x.q,x.h,x.k,x.dl[0]])]);
   if(final){
     syncProgress(false,true);
     if(sig!==lastProfSig){lastProfSig=sig;lastProfAt=now;keepalivePatch('profiles','id',fb.uid,row())}

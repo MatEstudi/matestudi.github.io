@@ -539,15 +539,17 @@ function settings(){
   <div class="acts"><button class="ghost" id="dcl">Cerrar</button><button class="mini" id="ok">Guardar</button></div>`;
   d.open||d.showModal();
   let col=S.color,po=S.pomo,eq=S.eq,hat=S.hat,bg=S.bg,hr=!!S.hr,hh=!!S.hh;const pv={r:null,h:null,b:null}; /* pv: lo que tenías equipado antes de desactivar, para recuperarlo al volver a activar */
+  /* Los cosméticos se guardan al instante al equiparlos (antes solo con «Guardar»: si cerrabas el diálogo de otra forma, volvía el anterior) */
+  const cosNow=()=>{S.eq=eq;S.hr=hr;S.hh=hh;S.hat=hat;S.bg=bg;save(true);render();sync(true)};
   const sync2=()=>d.querySelectorAll('[data-sj]').forEach(b=>b.classList.toggle('on',subs.has(b.dataset.sj)));
   d.onclick=e=>{
     const tg=e.target.closest('[data-tg]');if(tg){
       po=!po;tg.classList.toggle('on',po);tg.setAttribute('aria-checked',po);$('#pms').hidden=!po;return}
     const cf=e.target.closest('[data-cos-fold]');if(cf){cosOpen[cf.dataset.cosFold]=!cosOpen[cf.dataset.cosFold];d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
-    const co=e.target.closest('[data-cos-on]');if(co){const k=co.dataset.cosOn;if(k==='r')hr=!hr;else if(k==='h')hh=!hh;else{if(bg!==''){pv.b=bg;bg=''}else bg=pv.b}d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
-    const q=e.target.closest('[data-eq]');if(q&&!q.disabled){eq=q.dataset.eq==='auto'?null:+q.dataset.eq;bg='';d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
-    const hq=e.target.closest('[data-hat-eq]');if(hq&&!hq.disabled){hat=hq.dataset.hatEq==='none'?'':hq.dataset.hatEq;d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
-    const bq=e.target.closest('[data-bg-eq]');if(bq&&!bq.disabled){bg=bq.dataset.bgEq==='none'?'':bq.dataset.bgEq;d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
+    const co=e.target.closest('[data-cos-on]');if(co){const k=co.dataset.cosOn;if(k==='r')hr=!hr;else if(k==='h')hh=!hh;else{if(bg!==''){pv.b=bg;bg=''}else bg=pv.b}cosNow();d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
+    const q=e.target.closest('[data-eq]');if(q&&!q.disabled){eq=q.dataset.eq==='auto'?null:+q.dataset.eq;bg='';cosNow();d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
+    const hq=e.target.closest('[data-hat-eq]');if(hq&&!hq.disabled){hat=hq.dataset.hatEq==='none'?'':hq.dataset.hatEq;cosNow();d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
+    const bq=e.target.closest('[data-bg-eq]');if(bq&&!bq.disabled){bg=bq.dataset.bgEq==='none'?'':bq.dataset.bgEq;cosNow();d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
     const c=e.target.closest('[data-col]');if(c){col=c.dataset.col;d.querySelectorAll('[data-col]').forEach(b=>b.classList.toggle('on',b===c));return}
     const cr=e.target.closest('[data-cr]');if(cr){const g=cr.dataset.cr,ids=IDS.filter(i=>SUBJ[i].g===g);
       if(crs.has(g)){if(crs.size>1){crs.delete(g);ids.forEach(i=>subs.delete(i))}else toast('Debes tener al menos un curso')}else{crs.add(g);ids.forEach(i=>subs.add(i))}
