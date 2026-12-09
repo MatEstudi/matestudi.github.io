@@ -432,18 +432,71 @@ function globView(all){
   <div class="card st"><span class="lb">Estudiando</span><b>${on}</b><small class="push">ahora mismo</small></div>
   <div class="card st"><span class="lb">Personas</span><b>${all.length}</b><small class="push">en la comunidad</small></div></div>
   <h2>Por grupo</h2><div class="card">${gs.map(x=>`<div class="ses"><span>${GR[x.g].n}<br><small>${x.n} ${x.n===1?'persona':'personas'}</small></span><b>${hm(x.t)} hoy</b></div>`).join('')}</div>
-  <h2>Ranking global</h2>${rankView([...all])}`;
+  <h2>Ranking global</h2>${rankView([...all],'glob')}`;
 }
-function rankView(ms){
-  let h='';
+/* ---------- Ranking: cabecera con selector pequeño, podio para el top 3 y lista desde el 4.º ----------
+   Al abrirlo se compara con el orden que viste la última vez (localStorage, por grupo y periodo): si alguien ha
+   adelantado a alguien, primero se pinta el orden viejo y luego cada persona se desliza a su sitio nuevo. */
+const RK_D=1300;let rkT0=0,rkA=null;
+const rkRow=(m,i)=>`<div class="m ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)}" data-id="${esc(m.id)}"${pbgA(m)} style="${fireVar(m.streak)}">${fireBg(m.streak)}${irrFx(m)}<div class="pos">${i+1}</div>
+  <div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div>
+  <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b><small class="${m.act?'live':''}">${m.act?'Estudiando '+esc(m.act):m.on?'En línea':'Visto '+ago(m.seen)}</small></div><div class="t">${hm(m[S.rank])}</div></div>`;
+const PD_CROWN='<span class="pd-crown" aria-hidden="true"><svg viewBox="0 0 32 22"><path d="M3 19 1 5l8 6 7-10 7 10 8-6-2 14z" fill="url(#pdmG)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="12" r="2.2" fill="#fff7d6"/><circle cx="8.5" cy="14" r="1.4" fill="#fff7d6"/><circle cx="23.5" cy="14" r="1.4" fill="#fff7d6"/></svg></span>';
+const pdCol=(m,p)=>m?`<div class="pd-pc p${p}"><div class="pd-who" data-id="${esc(m.id)}"><div class="pd-ring">${p===1?PD_CROWN:''}<div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div><span class="pd-mdl">${p}</span></div><b class="pd-nm">${esc(m.nick)}${rkT(m.total)}</b>${m.me?'<span class="pd-me">Tú</span>':''}<span class="pd-tm">${hm(m[S.rank])}</span></div><div class="pd-st"><span class="pd-num">${p}</span></div></div>`
+  :`<div class="pd-pc p${p} pd-empty"><div class="pd-who"><div class="pd-ring"><div class="av pd-ghost">?</div></div><span class="pd-tm">Libre</span></div><div class="pd-st"><span class="pd-num">${p}</span></div></div>`;
+function rkBody(ms){
+  const t=ms.slice(0,3),r=ms.slice(3);
+  return `<div class="pdm"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="pdmG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs></svg>
+  <div class="pd-spk" aria-hidden="true"><i style="--x:30%;--y:14%;--d:0s"></i><i style="--x:70%;--y:10%;--d:.7s"></i><i style="--x:22%;--y:42%;--d:1.4s"></i><i style="--x:78%;--y:38%;--d:2.1s"></i><i style="--x:50%;--y:2%;--d:1s"></i></div>
+  <div class="pd-pcs">${pdCol(t[1],2)}${pdCol(t[0],1)}${pdCol(t[2],3)}</div><div class="pd-floor" aria-hidden="true"></div></div>${r.length?`<div class="list">${r.map((m,i)=>rkRow(m,i+3)).join('')}</div>`:''}`;
+}
+function rankView(ms,scope){
   const tabs=[['daily','Hoy'],['weekly','Semana'],['total','Total']];
   ms.sort((a,b)=>b[S.rank]-a[S.rank]);
-  h+=pill('rank',tabs,S.rank,'data-rank','full');
-  h+=ms.length?`<div class="list">${ms.map((m,i)=>`<div class="m ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)}"${pbgA(m)} style="${fireVar(m.streak)}">${fireBg(m.streak)}${irrFx(m)}<div class="pos">${['🥇','🥈','🥉'][i]||i+1}</div>
-  <div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div>
-  <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b><small class="${m.act?'live':''}">${m.act?'Estudiando '+esc(m.act):m.on?'En línea':'Visto '+ago(m.seen)}</small></div><div class="t">${hm(m[S.rank])}</div></div>`).join('')}</div>`
-    :`<div class="empty">Todavía no hay nadie en el ranking.<br>Empieza a estudiar y serás el primero.</div>`;
-  return h;
+  const h=`<div class="rkh"><h3>🏆 Ranking</h3><div class="rksel">${tabs.map(([k,l])=>`<button type="button" data-rank="${k}" class="${k===S.rank?'on':''}" aria-pressed="${k===S.rank}">${l}</button>`).join('')}</div></div>`;
+  if(!ms.length)return h+`<div class="empty">Todavía no hay nadie en el ranking.<br>Empieza a estudiar y serás el primero.</div>`;
+  /* ya estaba en pantalla (repintado de cada 10 s): sin animación de entrada, que si no se repetiría en cada repintado */
+  const key='rkOrd:'+(scope||curG())+':'+S.rank,open=!document.querySelector(`#main .rkbody[data-k="${key}"]`),cls=open?'rkbody':'rkbody still';
+  const cur=ms.map(m=>({id:m.id,t:m[S.rank]}));
+  let prev=null;try{prev=JSON.parse(localStorage.getItem(key))}catch(e){}
+  const known=Array.isArray(prev)?prev.filter(p=>p&&ms.some(m=>m.id===p.id)):[];
+  const still=ms.filter(m=>known.some(p=>p.id===m.id));
+  const moved=known.length>1&&still.some((m,i)=>known[i].id!==m.id);
+  if(!moved||matchMedia('(prefers-reduced-motion:reduce)').matches){
+    if(open||moved)try{localStorage.setItem(key,JSON.stringify(cur))}catch(e){} /* se guarda al abrir, no en cada repintado */
+    return h+`<div class="${cls}" data-k="${key}">${rkBody(ms)}</div>`}
+  const pi=Object.fromEntries(known.map((p,i)=>[p.id,i])),pt=Object.fromEntries(known.map(p=>[p.id,p.t]));
+  const old=[...ms].sort((a,b)=>(pi[a.id]??1e9)-(pi[b.id]??1e9)).map(m=>({...m,[S.rank]:pt[m.id]??m[S.rank]}));
+  rkA={key,cur,html:rkBody(ms),ot:pt,oi:Object.fromEntries(old.map((m,i)=>[m.id,i])),ni:Object.fromEntries(ms.map((m,i)=>[m.id,i])),ms};
+  clearTimeout(rkT0);rkT0=setTimeout(rkSwap,RK_D);
+  holdUI(RK_D*2+3500); /* que los repintados automáticos esperen a que acabe la animación */
+  return h+`<div class="${cls}" data-k="${key}">${rkBody(old)}</div>`;
+}
+function rkSwap(){
+  const A=rkA,box=document.querySelector(`#main .rkbody[data-k="${A&&A.key}"]`);rkA=null;if(!A||!box)return; /* te has ido del ranking: se verá la próxima vez */
+  const R={};box.querySelectorAll('[data-id]').forEach(e=>{R[e.dataset.id]=e.getBoundingClientRect()});
+  box.classList.add('still');box.innerHTML=A.html;
+  box.querySelectorAll('[data-id]').forEach(el=>{
+    const id=el.dataset.id,o=R[id],m=A.ms[A.ni[id]];if(!o||!m)return;const r=el.getBoundingClientRect();
+    const dx=o.left+o.width/2-(r.left+r.width/2),dy=o.top+o.height/2-(r.top+r.height/2),d=A.oi[id]-A.ni[id];
+    /* el tiempo cuenta desde el de tu última visita hasta el de ahora */
+    const tn=el.querySelector('.pd-tm,.t'),a=A.ot[id],b=m[S.rank];
+    if(tn&&a!=null&&a!==b){const t0=performance.now(),st=n=>{if(!tn.isConnected)return;const k=Math.min(1,(n-t0)/RK_D);tn.textContent=hm(Math.round(a+(b-a)*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(st)};tn.textContent=hm(a);requestAnimationFrame(st)}
+    if(!d||Math.abs(dx)+Math.abs(dy)<2)return;
+    const up=d>0;el.style.zIndex=up?6:5;if(getComputedStyle(el).position==='static')el.style.position='relative';
+    /* quien sube da un saltito por arriba; quien baja se hunde un poco */
+    el.animate([{transform:`translate(${dx}px,${dy}px)`},{offset:.5,transform:`translate(${dx/2}px,${dy/2+(up?-46:18)}px) scale(${up?1.12:.9})`,opacity:up?1:.7},{transform:'none'}],{duration:RK_D,easing:'cubic-bezier(.5,0,.25,1)'}).onfinish=()=>{el.style.zIndex=''};
+    el.insertAdjacentHTML('beforeend',`<span class="rk-mv ${up?'up':'dn'}" aria-hidden="true">${up?'▲':'▼'} ${Math.abs(d)}</span>`);
+  });
+  const me=A.ms.find(m=>m.me);
+  if(me&&A.ni[me.id]<3&&A.oi[me.id]>=3){ /* has entrado en el podio: aviso + confeti */
+    const past=A.ms.filter(m=>A.oi[m.id]<A.oi[me.id]&&A.ni[m.id]>A.ni[me.id]).map(m=>esc(m.nick));
+    setTimeout(()=>{if(!box.isConnected)return;const w=box.querySelector(`.pd-who[data-id="${me.id}"]`);
+      box.insertAdjacentHTML('afterbegin',`<div class="rk-toast" role="status"><b>🎉 ¡Has subido al podio!</b>${past.length?`<span>Has adelantado a ${past.join(' y ')}</span>`:''}</div>`);
+      if(w){const c=['#fbbf24','#f472b6','#60a5fa','#34d399','#a78bfa','#f87171'];let s='';
+        for(let i=0;i<26;i++){const g=Math.random()*Math.PI*2,v=60+Math.random()*90;s+=`<b style="--x:${(Math.cos(g)*v).toFixed(0)}px;--y:${(Math.sin(g)*v-50).toFixed(0)}px;--r:${(Math.random()*720-360).toFixed(0)}deg;background:${c[i%6]};animation-delay:${(Math.random()*.12).toFixed(2)}s"></b>`}
+        w.insertAdjacentHTML('beforeend',`<i class="rk-cf" aria-hidden="true">${s}</i>`)}},RK_D-150)}
+  try{localStorage.setItem(A.key,JSON.stringify(A.cur))}catch(e){}
 }
 function hdr(){const e=$('#mename');if(e)e.innerHTML=esc(S.nick||'Tu nombre')+(S.nick?rkT(stats().total):'')}
 const NAVV=['study','stats','group'];let lastKey='',showGlob=false;
