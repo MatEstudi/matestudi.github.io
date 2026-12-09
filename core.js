@@ -209,7 +209,7 @@ function tick(){
       const u=Math.min(d,Math.max(S.rem,1));d-=u;S.rem-=u;
       if(S.phase===0){S.cur+=u;S.curAt=now;addTime(S.run,u)}
       if(S.rem<=0){
-        if(!rang){rang=true;bell()}
+        if(!rang){rang=true;bell(S.phase===0?'work':'rest')}
         if(S.phase===0){endSession('Pomodoro');S.phase=1;S.rem=POMO[1];toast('Pomodoro completado. Descansa '+S.pb+' minutos.')}
         else{S.phase=0;S.rem=POMO[0];stop();toast('Descanso terminado.');render()}
       }
@@ -235,7 +235,7 @@ function start(){if(!loop){last=Date.now();loop=setInterval(tick,300)}runFx()}
 function stop(){clearInterval(loop);loop=null;S.run=null;runFx()}
 function toggle(){
   if(S.run){stop();toast('Pausado')}
-  else{appOpenTime=Date.now();load2();S.run=S.sel;start()}
+  else{appOpenTime=Date.now();load2();S.run=S.sel;audioCtx();start()}
   render();sync(true);save(true);
 }
 /* Fusión del Quiz Diario: una respuesta (win/lose) gana a un rechazo; si hay dos respuestas distintas, se queda la de a. */
@@ -243,7 +243,21 @@ const qzMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(k=>
 function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r){const o=clean(r);S.tot=o.tot;S.hist=o.hist;S.sess=o.sess;S.wk=o.wk;S.ws={...S.ws,...o.ws};S.dq=qzMerge(S.dq,o.dq);S.adv=advMerge(S.adv,o.adv)}}catch(e){}}
 function endSession(note){if(S.cur>=10){const at=S.curAt||Date.now();S.sess.unshift({s:S.run||S.sel,d:S.cur,at,n:note});S.sess=S.sess.slice(0,50);const w=wkRec(dk(wkStart(lnow(at))),true);if(!w.l||S.cur>w.l.d)w.l={d:S.cur,s:S.run||S.sel}}S.cur=0;S.curAt=0}
 function finish(){const had=S.cur;stop();endSession(S.mode==='pomo'?'Pomodoro':'Libre');if(had>=10)toast('Sesión guardada: '+hm(had));S.phase=0;S.rem=POMO[0];render();sync(true);save(true)}
-function bell(){try{const a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.4);o.start();o.stop(a.currentTime+1.5)}catch(e){}}
+/* Sonido de fin: un único AudioContext, «desbloqueado» con un toque del usuario (si se creara al terminar el tiempo, el navegador lo silenciaría).
+   Pomodoro terminado = campanilla ascendente do-mi-sol-do repetida dos veces; fin del descanso = dos notas suaves descendentes. */
+let AC=null;
+function audioCtx(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function chime(a,f,t,dur,vol){
+  [[1,1],[2,.28],[3,.08]].forEach(([m,v])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*m;o.connect(g);g.connect(a.destination);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur+.05)});
+}
+function bell(kind){
+  const a=audioCtx();if(!a)return;
+  const t0=a.currentTime+.05,rest=kind==='rest';
+  const seq=rest?[[659.25,0],[523.25,.25]]:[[523.25,0],[659.25,.16],[783.99,.32],[1046.5,.48]];
+  (rest?[0]:[0,1.5]).forEach(rep=>seq.forEach(([f,dt])=>chime(a,f,t0+rep+dt,rest?1.4:1.6,.22)));
+  try{navigator.vibrate&&navigator.vibrate(rest?[180]:[200,100,200,100,320])}catch(e){}
+}
 
 /* ---------- Estadísticas ---------- */
 function stats(){
