@@ -36,7 +36,7 @@ const bgOf=(bg=S.bg)=>{if(bg==='')return '';if(bg&&bgOwned(bg))return bg;const o
 const bgA=id=>BGS.some(b=>b.id===id)?` data-pbg="${id}"`:'';
 const pbgA=m=>{if(S.hr)return '';const b=m.me?bgOf():m.bg;return b?bgA(b):''};
 /* Aura del gorro dorado: en cada .av[data-hat=dorado] se mete <i class="gau"> (corona de hojas + estrellas en órbita, ver style.css). Se hace aquí para no tocar cada sitio donde se pinta un avatar. */
-const gauFix=r=>{const a=r.matches&&r.matches('.av[data-hat=dorado]')?[r]:[];a.push(...(r.querySelectorAll?r.querySelectorAll('.av[data-hat=dorado]'):[]));a.forEach(e=>{if(!e.querySelector(':scope>.gau'))e.insertAdjacentHTML('afterbegin','<i class="gau"><b class="gw"></b><b class="go"><u></u><u></u><u></u></b></i>')})};
+const gauFix=r=>{const a=r.matches&&r.matches('.av[data-hat=dorado]')?[r]:[];a.push(...(r.querySelectorAll?r.querySelectorAll('.av[data-hat=dorado]'):[]));a.forEach(e=>{if(!e.querySelector(':scope>.gau'))e.insertAdjacentHTML('afterbegin','<i class="gau"><b class="gw"></b><b class="gorb"><u></u><u></u><u></u></b></i>')})};
 new MutationObserver(ms=>ms.forEach(m=>{m.addedNodes.forEach(n=>n.nodeType===1&&gauFix(n));if(m.target.matches&&m.target.matches('.av[data-hat=dorado]'))gauFix(m.target)})).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-hat']});gauFix(document);
 const DEFAULT_SUBS=['fonaments','algebra','analisi'];
 const NOWRAP='otros'; // no cuenta para «más/menos estudiada» ni «asignatura en alza/caída» del Recap
