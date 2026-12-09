@@ -442,15 +442,18 @@ const rkRow=(m,i)=>`<div class="m ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)
   <div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div>
   <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b><small class="${m.act?'live':''}">${m.act?'Estudiando '+esc(m.act):m.on?'En línea':'Visto '+ago(m.seen)}</small></div><div class="t">${hm(m[S.rank])}</div></div>`;
 const PD_CROWN='<span class="pd-crown" aria-hidden="true"><svg viewBox="0 0 32 22"><path d="M3 19 1 5l8 6 7-10 7 10 8-6-2 14z" fill="url(#pdmG)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="12" r="2.2" fill="#fff7d6"/><circle cx="8.5" cy="14" r="1.4" fill="#fff7d6"/><circle cx="23.5" cy="14" r="1.4" fill="#fff7d6"/></svg></span>';
-const pdCol=(m,p)=>m?`<div class="pd-pc p${p}"><div class="pd-who" data-id="${esc(m.id)}"><div class="pd-ring">${p===1?PD_CROWN:''}<div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div><span class="pd-mdl">${p}</span></div><b class="pd-nm">${esc(m.nick)}${rkT(m.total)}</b>${m.me?'<span class="pd-me">Tú</span>':''}<span class="pd-tm">${hm(m[S.rank])}</span></div><div class="pd-st"><span class="pd-num">${p}</span></div></div>`
-  :`<div class="pd-pc p${p} pd-empty"><div class="pd-who"><div class="pd-ring"><div class="av pd-ghost">?</div></div><span class="pd-tm">Libre</span></div><div class="pd-st"><span class="pd-num">${p}</span></div></div>`;
+const pdCol=(m,p)=>m?`<div class="pd-pc p${p}"><div class="pd-who" data-id="${esc(m.id)}"><div class="pd-ring">${p===1?PD_CROWN:''}<div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div><span class="pd-mdl">${p}</span></div><b class="pd-nm">${esc(m.nick)}${rkT(m.total)}</b>${m.me?'<span class="pd-me">Tú</span>':''}<span class="pd-tm">${hm(m[S.rank])}</span></div><div class="pd-stw">${rkChest(p)}<div class="pd-st"><span class="pd-num">${p}</span></div></div></div>`
+  :`<div class="pd-pc p${p} pd-empty"><div class="pd-who"><div class="pd-ring"><div class="av pd-ghost">?</div></div><span class="pd-tm">Libre</span></div><div class="pd-stw">${rkChest(p)}<div class="pd-st"><span class="pd-num">${p}</span></div></div></div>`;
+let rkScope=''; /* 'glob' en el ranking global: ahí no hay cofres (se reparten por grupo) */
+const rkChest=p=>rkScope==='glob'?'':cofMini(p);
 function rkBody(ms){
   const t=ms.slice(0,3),r=ms.slice(3);
   return `<div class="pdm"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="pdmG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs></svg>
   <div class="pd-spk" aria-hidden="true"><i style="--x:30%;--y:14%;--d:0s"></i><i style="--x:70%;--y:10%;--d:.7s"></i><i style="--x:22%;--y:42%;--d:1.4s"></i><i style="--x:78%;--y:38%;--d:2.1s"></i><i style="--x:50%;--y:2%;--d:1s"></i></div>
-  <div class="pd-pcs">${pdCol(t[1],2)}${pdCol(t[0],1)}${pdCol(t[2],3)}</div><div class="pd-floor" aria-hidden="true"></div></div>${r.length?`<div class="list">${r.map((m,i)=>rkRow(m,i+3)).join('')}</div>`:''}`;
+  <div class="pd-pcs">${pdCol(t[1],2)}${pdCol(t[0],1)}${pdCol(t[2],3)}</div><div class="pd-floor" aria-hidden="true"></div>${rkScope==='glob'?'':cofInfo()}</div>${r.length?`<div class="list">${r.map((m,i)=>rkRow(m,i+3)).join('')}</div>`:''}`;
 }
 function rankView(ms,scope){
+  rkScope=scope||'';
   const tabs=[['daily','Hoy'],['weekly','Semana'],['total','Total']];
   ms.sort((a,b)=>b[S.rank]-a[S.rank]);
   const h=`<div class="rkh"><h3>🏆 Ranking</h3><div class="rksel">${tabs.map(([k,l])=>`<button type="button" data-rank="${k}" class="${k===S.rank?'on':''}" aria-pressed="${k===S.rank}">${l}</button>`).join('')}</div></div>`;
@@ -538,10 +541,13 @@ function adjustToday(sid,min){
   const delta=min*60;
   const old=st[sid]||0;
   if(delta>old){toast(`No puedes restar más de ${hm(old)}`);return}
-  const nv=old-delta;
+  const nv=old-delta,now=Date.now();
   st[sid]=nv;
-  st.t=Object.keys(st).filter(k=>k!=='t').reduce((a,k)=>a+(st[k]||0),0);
+  /* q (viernes antes de las 14:00) es la parte del día que cuenta para la semana anterior: no puede superar lo que queda */
+  if(st.q&&st.q[sid]){st.q[sid]=Math.min(st.q[sid],nv);if(!st.q[sid])delete st.q[sid];if(!Object.keys(st.q).length)delete st.q}
+  st.t=IDS.reduce((a,i)=>a+(st[i]||0),0); /* solo asignaturas: q es un objeto y a un sello de tiempo */
   S.tot[sid]=Math.max(0,(S.tot[sid]||0)-delta);
+  st.a=now;S.ta[sid]=now; /* sello: esta versión gana a la de la nube al sincronizar (ver mergeProg) */
   save(true);render();sync(true);
   toast(`−${hm(delta)} en ${SUBJ[sid].n}`);
   openTodayAdjust();
@@ -605,7 +611,7 @@ function settings(){
     const bq=e.target.closest('[data-bg-eq]');if(bq&&!bq.disabled){bg=bq.dataset.bgEq==='none'?'':bq.dataset.bgEq;cosNow();d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
     const c=e.target.closest('[data-col]');if(c){col=c.dataset.col;d.querySelectorAll('[data-col]').forEach(b=>b.classList.toggle('on',b===c));return}
     const cr=e.target.closest('[data-cr]');if(cr){const g=cr.dataset.cr,ids=IDS.filter(i=>SUBJ[i].g===g);
-      if(crs.has(g)){if(crs.size>1){crs.delete(g);ids.forEach(i=>subs.delete(i))}else toast('Debes tener al menos un curso')}else{crs.add(g);ids.forEach(i=>subs.add(i))}
+      if(crs.has(g)){if(crs.size>1){crs.delete(g);ids.forEach(i=>subs.delete(i));if(!IDS.some(i=>subs.has(i)&&crs.has(SUBJ[i].g)))IDS.filter(i=>crs.has(SUBJ[i].g)).forEach(i=>subs.add(i))}else toast('Debes tener al menos un curso')}else{crs.add(g);ids.forEach(i=>subs.add(i))}
       d.querySelectorAll('[data-cr]').forEach(b=>b.classList.toggle('on',crs.has(b.dataset.cr)));d.querySelectorAll('[data-sgp]').forEach(b=>b.hidden=!crs.has(b.dataset.sgp));sync2();return}
     const j=e.target.closest('[data-sj]');if(j){const i=j.dataset.sj;if(subs.has(i)){if(subs.size>1)subs.delete(i);else toast('Debes tener al menos una asignatura')}else subs.add(i);sync2();return}
     const t=e.target.closest('[data-gt]');if(t){const ids=IDS.filter(i=>SUBJ[i].g===t.dataset.gt),all=ids.every(i=>subs.has(i));ids.forEach(i=>all?subs.delete(i):subs.add(i));if(!subs.size)ids.forEach(i=>subs.add(i));sync2()}
@@ -632,7 +638,8 @@ function settings(){
   };
   $('#ok').onclick=()=>{const np=Math.min(180,Math.max(1,num($('#pw').value)||50)),nb=Math.min(60,Math.max(1,num($('#pb').value)||10)),chg=np!==S.pw||nb!==S.pb;S.eq=eq;S.hr=hr;S.hh=hh;S.hat=hat;S.bg=bg;S.pomo=po;S.pw=np;S.pb=nb;applyPomo();
     if(S.mode==='pomo'&&(!po||chg)){finish();if(!po)S.mode='free'}else if(S.mode!=='pomo'){S.phase=0;S.rem=POMO[0]}
-    S.crs=Object.keys(GR).filter(g=>crs.has(g));S.subs=IDS.filter(i=>subs.has(i)&&crs.has(SUBJ[i].g));if(!S.subs.includes(S.sel)&&S.sel!=='otros'&&!S.run)S.sel=S.subs[0];if(!userGroups().includes(S.cg))S.cg='';S.color=col;S.goalD=Math.min(24,num($('#gd').value)||3);S.goalW=Math.min(168,num($('#gw').value)||15);save(true);d.close();render();sync(true);toast('Guardado')};
+    S.crs=Object.keys(GR).filter(g=>crs.has(g));S.subs=IDS.filter(i=>subs.has(i)&&crs.has(SUBJ[i].g));if(!S.subs.length)S.subs=IDS.filter(i=>crs.has(SUBJ[i].g)); /* nunca sin asignaturas */
+    if(!S.subs.includes(S.sel)&&S.sel!=='otros'&&!S.run)S.sel=S.subs[0];if(!userGroups().includes(S.cg))S.cg='';S.color=col;S.goalD=Math.min(24,num($('#gd').value)||3);S.goalW=Math.min(168,num($('#gw').value)||15);save(true);d.close();render();sync(true);toast('Guardado')};
 }
 
 /* ---------- Eventos ---------- */

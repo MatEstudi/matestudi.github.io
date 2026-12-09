@@ -156,22 +156,27 @@ function authMsg(e,ctx){
 /* Fusión segura del progreso: el tiempo solo crece, así que se queda el máximo de cada campo.
    Evita que un dispositivo con datos viejos pise lo que otro ya guardó. */
 function mergeProg(a,b){
-  const r={tot:{},hist:{},wk:{},ws:{}};
-  IDS.forEach(i=>r.tot[i]=Math.max(a.tot[i]||0,b.tot[i]||0));
+  /* Normalmente se queda con el máximo de cada lado (así no se pierde tiempo estudiado en otro dispositivo).
+     Excepción: si en un lado se ha restado tiempo («Restar tiempo de hoy»), ese lado lleva un sello (a / ta) más nuevo
+     y su valor manda; si no, la resta se desharía al sincronizar porque la nube aún tiene el valor sin restar. */
+  const r={tot:{},ta:{},hist:{},wk:{},ws:{}},ta=a.ta||{},tb=b.ta||{};
+  IDS.forEach(i=>{const sa=ta[i]||0,sb=tb[i]||0;r.tot[i]=sa===sb?Math.max(a.tot[i]||0,b.tot[i]||0):sa>sb?(a.tot[i]||0):(b.tot[i]||0);if(sa||sb)r.ta[i]=Math.max(sa,sb)});
   new Set([...Object.keys(a.hist),...Object.keys(b.hist)]).forEach(k=>{
-    const x=a.hist[k]||{},y=b.hist[k]||{},e={t:0};IDS.forEach(i=>{e[i]=Math.max(x[i]||0,y[i]||0);e.t+=e[i];const q=Math.max((x.q&&x.q[i])||0,(y.q&&y.q[i])||0);if(q)(e.q||(e.q={}))[i]=q});if(e.t)r.hist[k]=e});
+    const x0=a.hist[k]||{},y0=b.hist[k]||{},xa=x0.a||0,ya=y0.a||0;
+    if(xa!==ya){const w=xa>ya?x0:y0;if(w.t||w.a)r.hist[k]=w;return}
+    const x=x0,y=y0,e={t:0};if(xa)e.a=xa;IDS.forEach(i=>{e[i]=Math.max(x[i]||0,y[i]||0);e.t+=e[i];const q=Math.max((x.q&&x.q[i])||0,(y.q&&y.q[i])||0);if(q)(e.q||(e.q={}))[i]=q});if(e.t||e.a)r.hist[k]=e});
   const wa=a.wk||{},wb=b.wk||{};
   new Set([...Object.keys(wa),...Object.keys(wb)]).forEach(k=>{const x=wa[k],y=wb[k];r.wk[k]=(!y||(x&&x.f+x.p>=y.f+y.p))?x:y});
   Object.keys(r.wk).sort().slice(0,-12).forEach(k=>delete r.wk[k]);
   r.ws={...(a.ws||{}),...(b.ws||{})};Object.keys(r.ws).sort().slice(0,-12).forEach(k=>delete r.ws[k]);
-  r.dq=qzMerge(a.dq,b.dq);r.adv=advMerge(a.adv,b.adv);
+  r.dq=qzMerge(a.dq,b.dq);r.adv=advMerge(a.adv,b.adv);r.cof=cofMerge(a.cof,b.cof);
   const seen=new Set();
   r.sess=[...a.sess,...b.sess].filter(x=>{const q=x.at+'|'+x.s+'|'+x.d;if(seen.has(q))return false;seen.add(q);return true}).sort((p,q)=>q.at-p.at).slice(0,50);
   return r;
 }
 /* Progreso en la nube: como mucho una escritura cada 5 min mientras estudias, y al instante al pausar, terminar o cambiar ajustes. */
 let pgQ=Promise.resolve(),lastPg='',lastPgAt=0;
-const progObj=()=>({tot:S.tot,hist:S.hist,sess:S.sess,wk:S.wk,ws:S.ws,goalD:S.goalD,goalW:S.goalW,nick:S.nick,color:S.color,subs:S.subs,crs:S.crs,pomo:S.pomo,eq:S.eq,hr:S.hr,hh:S.hh,pw:S.pw,pb:S.pb,hat:S.hat,bg:S.bg,dq:S.dq,adv:S.adv});
+const progObj=()=>({tot:S.tot,ta:S.ta,hist:S.hist,sess:S.sess,wk:S.wk,ws:S.ws,goalD:S.goalD,goalW:S.goalW,nick:S.nick,color:S.color,subs:S.subs,crs:S.crs,pomo:S.pomo,eq:S.eq,hr:S.hr,hh:S.hh,pw:S.pw,pb:S.pb,hat:S.hat,bg:S.bg,dq:S.dq,adv:S.adv,cof:S.cof});
 const syncProgress=(force,keepalive)=>{
   if(keepalive){
     if(!fb.ok||!fb.acct||!S.nick)return;
@@ -194,8 +199,8 @@ async function pushProg(force){
     if(row&&row.data){
       const c=clean(row.data),cr=Math.max(0,Math.floor(Number(row.rev))||0);
       if(cr>(S.rev||0)){ /* ajuste manual desde Supabase (rev + 1): la nube manda, se sustituye lo local */
-        S.tot=c.tot;S.hist=c.hist;S.sess=c.sess;S.wk=c.wk;S.ws={...S.ws,...c.ws};S.dq=c.dq;S.adv=c.adv;S.rev=cr;stop();render()}
-      else{const m=mergeProg(S,c);S.tot=m.tot;S.hist=m.hist;S.sess=m.sess;S.wk=m.wk;S.ws=m.ws;S.dq=m.dq;S.adv=m.adv;
+        S.tot=c.tot;S.ta=c.ta;S.hist=c.hist;S.sess=c.sess;S.wk=c.wk;S.ws={...S.ws,...c.ws};S.dq=c.dq;S.adv=c.adv;S.cof=c.cof;S.rev=cr;stop();render()}
+      else{const m=mergeProg(S,c);S.tot=m.tot;S.ta=m.ta;S.hist=m.hist;S.sess=m.sess;S.wk=m.wk;S.ws=m.ws;S.dq=m.dq;S.adv=m.adv;S.cof=m.cof;
         if(!S.nick){S.nick=c.nick;S.color=c.color;S.bg=c.bg;S.subs=c.subs;S.crs=c.crs;S.goalD=c.goalD;S.goalW=c.goalW}}
     }
     if(!S.nick)return true;

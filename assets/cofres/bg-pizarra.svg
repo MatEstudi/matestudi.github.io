@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 230" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5d46"/><stop offset="1" stop-color="#1f4232"/></linearGradient>
+<filter id="n"><feTurbulence baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>
+<rect width="680" height="230" fill="url(#g)"/><rect width="680" height="230" filter="url(#n)"/>
+<g fill="none" stroke="#e2e8f0" stroke-width="1.6" opacity=".22"><path d="M30 60q60-40 120 0t120 0"/><ellipse cx="560" cy="70" rx="60" ry="22" transform="rotate(-12 560 70)"/></g>
+<text x="390" y="52" style="font-family:Comic Sans MS,Chalkboard,cursive;fill:#f1f5f9;opacity:.8;font-size:22px">e<tspan dy="-9" font-size="14">iπ</tspan><tspan dy="9"> + 1 = 0</tspan></text>
+<text x="440" y="120" style="font-family:Comic Sans MS,Chalkboard,cursive;fill:#f1f5f9;opacity:.8;font-size:19px">∫ x² dx = x³/3 + C</text>
+<text x="300" y="175" style="font-family:Comic Sans MS,Chalkboard,cursive;fill:#f1f5f9;opacity:.8;font-size:17px;opacity:.55">a² + b² = c²</text>
+<text x="560" y="175" style="font-family:Comic Sans MS,Chalkboard,cursive;fill:#f1f5f9;opacity:.8;font-size:22px;opacity:.6">∑ 1/n²= π²/6</text>
+<g stroke="#f8fafc" stroke-width="1.8" fill="none" opacity=".55"><path d="M610 200l40-40v40z"/><path d="M630 200v-8h8"/></g>
+<rect y="212" width="680" height="18" fill="#7c5a3a"/><rect y="210" width="680" height="4" fill="#9a7450"/>
+<rect x="520" y="203" width="34" height="8" rx="2" fill="#f8fafc"/><rect x="566" y="205" width="22" height="6" rx="2" fill="#fde68a"/><rect x="100" y="200" width="46" height="12" rx="2" fill="#475569"/><rect x="100" y="200" width="46" height="5" rx="2" fill="#94a3b8"/></svg>

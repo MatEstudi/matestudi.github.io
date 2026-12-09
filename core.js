@@ -42,7 +42,7 @@ const DEFAULT_SUBS=['fonaments','algebra','analisi'];
 const NOWRAP='otros'; // no cuenta para «más/menos estudiada» ni «asignatura en alza/caída» del Recap
 const IDS=Object.keys(SUBJ),COLORS=['#6366f1','#10b981','#f43f5e','#f59e0b','#8b5cf6','#0ea5e9','#ec4899','#14b8a6'];
 const SYM=['∀','∃','∈','⊂','∪','∩','ℝ','ℕ','ℤ','∑','∫','∞','⇒','⇔','≠','≤','≥','λ','ϵ','δ'];
-const blank=()=>({rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,hr:false,hh:false,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
+const blank=()=>({ta:{},cof:{h:[],k:[],q:[],o:[],c:{d:'',w:''}},rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,hr:false,hh:false,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
   tot:Object.fromEntries(Object.keys(SUBJ).map(i=>[i,0])),subs:[...DEFAULT_SUBS],crs:['primero','segundo'],cg:'',hist:{},sess:[],wk:{},ws:{},dq:{},adv:{},
   run:null,cur:0,curAt:0,phase:0,rem:POMO[0]});
 let S=blank(),last=0,loop=null,tick5=0,saveT=0;
@@ -158,11 +158,12 @@ function clean(p){
   {const L=(b.phase?b.pb:b.pw)*60,r=num(o.rem,L);b.rem=r>0&&r<=L?r:L}
   IDS.forEach(i=>{
     b.tot[i]=num(o.tot?.[i]??o.subjects?.[i]?.totalSeconds);
+    {const a=num(o.ta?.[i],1e13);if(a)b.ta[i]=a} /* ta: cuándo restaste tiempo a esa asignatura (ver mergeProg) */
   });
   const h=o.hist??o.dailyHistory;
   if(h&&typeof h==='object')Object.keys(h).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).forEach(k=>{
     const e={t:0};IDS.forEach(i=>{e[i]=num(h[k]?.[i],86400);e.t+=e[i]});const q0=h[k]?.q,q=Array.isArray(q0)?Object.fromEntries(['fonaments','algebra','analisi','otros'].map((i,j)=>[i,num(q0[j],86400)])):q0&&typeof q0==='object'?q0:null;
-    if(q){const o={};IDS.forEach(i=>{const v=Math.min(num(q[i],86400),e[i]);if(v)o[i]=v});if(Object.keys(o).length)e.q=o}if(e.t)b.hist[k]=e});
+    if(q){const o={};IDS.forEach(i=>{const v=Math.min(num(q[i],86400),e[i]);if(v)o[i]=v});if(Object.keys(o).length)e.q=o}{const a=num(h[k]?.a,1e13);if(a)e.a=a}if(e.t||e.a)b.hist[k]=e});
   const wk=o.wk;if(wk&&typeof wk==='object')Object.keys(wk).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-12).forEach(k=>{const v=wk[k]||{},h=(Array.isArray(v.h)?v.h:[]).slice(0,24).map(n=>num(n,86400));while(h.length<24)h.push(0);
     const l=v.l&&IDS.includes(v.l.s)&&num(v.l.d,86400)>0?{d:num(v.l.d,86400),s:v.l.s}:null;b.wk[k]={h,f:num(v.f,604800),p:num(v.p,604800),l}});
   const ws=o.ws;if(ws&&typeof ws==='object')Object.keys(ws).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&ws[k]).sort().slice(-12).forEach(k=>{b.ws[k]=1});
@@ -171,6 +172,7 @@ function clean(p){
   if(o.dq&&typeof o.dq==='object')Object.keys(o.dq).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&['rej','win','lose'].includes(o.dq[k])).sort().slice(-400).forEach(k=>{b.dq[k]=o.dq[k]});
   /* Calendario de adviento: adv = {'AAAA':{c:[días completados],g:[regalos abiertos]}} */
   if(o.adv&&typeof o.adv==='object')Object.keys(o.adv).filter(y=>/^\d{4}$/.test(y)).forEach(y=>{const v=o.adv[y]||{},f=a=>[...new Set((Array.isArray(a)?a:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=31))].sort((p,q)=>p-q);b.adv[y]={c:f(v.c),g:f(v.g),k:f(v.k),m:advMClean(v.m),a:advAClean(v.a)}});
+  b.cof=cofClean(o.cof); /* inventario de los cofres del podio (cofres.js) */
   return b;
 }
 const applyPomo=()=>{POMO[0]=S.pw*60;POMO[1]=S.pb*60};
@@ -240,7 +242,7 @@ function toggle(){
 }
 /* Fusión del Quiz Diario: una respuesta (win/lose) gana a un rechazo; si hay dos respuestas distintas, se queda la de a. */
 const qzMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(k=>{const v=o[k],c=r[k];if(!c||(c==='rej'&&v!=='rej'))r[k]=v}));return r};
-function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r){const o=clean(r);S.tot=o.tot;S.hist=o.hist;S.sess=o.sess;S.wk=o.wk;S.ws={...S.ws,...o.ws};S.dq=qzMerge(S.dq,o.dq);S.adv=advMerge(S.adv,o.adv)}}catch(e){}}
+function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r){const o=clean(r);S.tot=o.tot;S.ta=o.ta;S.hist=o.hist;S.sess=o.sess;S.wk=o.wk;S.ws={...S.ws,...o.ws};S.dq=qzMerge(S.dq,o.dq);S.adv=advMerge(S.adv,o.adv);S.cof=cofMerge(S.cof,o.cof)}}catch(e){}}
 function endSession(note){if(S.cur>=10){const at=S.curAt||Date.now();S.sess.unshift({s:S.run||S.sel,d:S.cur,at,n:note});S.sess=S.sess.slice(0,50);const w=wkRec(dk(wkStart(lnow(at))),true);if(!w.l||S.cur>w.l.d)w.l={d:S.cur,s:S.run||S.sel}}S.cur=0;S.curAt=0}
 function finish(){const had=S.cur;stop();endSession(S.mode==='pomo'?'Pomodoro':'Libre');if(had>=10)toast('Sesión guardada: '+hm(had));S.phase=0;S.rem=POMO[0];render();sync(true);save(true)}
 /* Sonido de fin: un único AudioContext, «desbloqueado» con un toque del usuario (si se creara al terminar el tiempo, el navegador lo silenciaría).
