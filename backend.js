@@ -13,7 +13,7 @@ async function initFb(){
     if(!session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
     fb.uid=session.user.id;fb.token=session.access_token;fb.acct=!session.user.is_anonymous;fb.ok=true;
     if(fb.acct){await syncProgress(true);render();if(S.nick)await checkNick()}
-    syncListeners();
+    syncListeners();liveInit();
   }catch(e){fb.ok=false;console.warn('Modo local:',e)}
 }
 /* Nombres únicos: nicks(key = nombre en minúsculas sin acentos ni espacios). Un nombre sin tocar durante 30 días queda libre. */
@@ -91,7 +91,7 @@ function closePres(){
 }
 function trackPres(){
   if(!presCh||!S.nick||!fb.acct)return;
-  const a=S.run?SUBJ[S.run].n:null,sig=JSON.stringify([S.nick,S.color,a]);
+  const a=liveActive(),sig=JSON.stringify([S.nick,S.color,a]);
   if(sig===lastPrSig)return;lastPrSig=sig;
   presCh.track({nickname:S.nick,avatarColor:S.color,active:a,since:S.run?Date.now()-S.cur*1000:null}).catch(()=>{});
 }
@@ -111,31 +111,41 @@ function keepalivePatch(table,col,val,body){
     headers:{apikey:window.SUPABASE_ANON_KEY,Authorization:'Bearer '+fb.token,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)})}catch(e){}
 }
 /* Escrituras mínimas: el perfil solo se escribe al pausar, al cerrar, o cada 5 min mientras estudias; y nunca si no ha cambiado. */
-function sync(force,final){
+function sync(force,final,stay){
   if(!fb.ok||!fb.acct||!S.nick)return;
   if(final&&freeze)return;
   trackPres();
-  const now=Date.now(),iso=new Date(now).toISOString(),st=stats(),a=S.run?SUBJ[S.run].n:null,sk=streakCur(),bs=streakBest(sk.n);
-  let ww=[];try{ww=wkSnaps()}catch(e){}
-  const gs=gsOut();
-  const online=!final&&!(document.hidden&&!S.run);
-  const row=()=>({nickname:S.nick,avatar_color:S.color,total_seconds:st.total,today_seconds:num(st.today,86400),today_date_key:st.todayKey,
-    weekly_seconds:num(st.week,604800),week_start_key:st.weekKey,streak:num(sk.n,36500),streak_end:sk.end,best_streak:num(bs,36500),ww,crs:S.crs,...(noGs?{}:{gs}),
-    online,active:online?a:null,since:online&&S.run?new Date(now-S.cur*1000).toISOString():null,last_seen:iso,updated_at:iso});
-  const sig=JSON.stringify([S.nick,S.color,online,a,Math.floor(st.total/60),Math.floor(st.today/60),Math.floor(st.week/60),sk.n,sk.end,bs,ww.map(w=>[w.k,Math.floor(w.t/60)]),Object.entries(gs).map(([g,x])=>[g,Math.floor(x.t/60),Math.floor(x.d/60),Math.floor(x.w/60),x.s,x.q,x.h,x.k,x.dl[0]])]);
   if(final){
     syncProgress(false,true);
-    if(sig!==lastProfSig){lastProfSig=sig;lastProfAt=now;keepalivePatch('profiles','id',fb.uid,row())}
+    const p=profRow(true,stay);
+    if(p.sig!==lastProfSig){lastProfSig=p.sig;lastProfAt=p.now;keepalivePatch('profiles','id',fb.uid,p.row)}
     return;
   }
-  syncProgress(force);
+  /* El perfil se publica DESPUÉS de juntar el progreso con la nube: si no, un dispositivo que vuelve de segundo plano
+     con datos viejos publicaría menos tiempo del que llevas y bajarías en el ranking hasta la siguiente escritura. */
+  Promise.resolve(syncProgress(force)).then(()=>profPut(force));
+}
+function profRow(final,stay){
+  const now=Date.now(),iso=new Date(now).toISOString(),st=stats(),a=liveActive(),sk=streakCur(),bs=streakBest(sk.n);
+  let ww=[];try{ww=wkSnaps()}catch(e){}
+  const gs=gsOut();
+  const online=stay||(!final&&!(document.hidden&&!S.run));
+  const row={nickname:S.nick,avatar_color:S.color,total_seconds:st.total,today_seconds:num(st.today,86400),today_date_key:st.todayKey,
+    weekly_seconds:num(st.week,604800),week_start_key:st.weekKey,streak:num(sk.n,36500),streak_end:sk.end,best_streak:num(bs,36500),ww,crs:S.crs,...(noGs?{}:{gs}),
+    online,active:online?a:null,since:online&&a?new Date(now-S.cur*1000).toISOString():null,last_seen:iso,updated_at:iso};
+  const sig=JSON.stringify([S.nick,S.color,online,a,Math.floor(st.total/60),Math.floor(st.today/60),Math.floor(st.week/60),sk.n,sk.end,bs,ww.map(w=>[w.k,Math.floor(w.t/60)]),Object.entries(gs).map(([g,x])=>[g,Math.floor(x.t/60),Math.floor(x.d/60),Math.floor(x.w/60),x.s,x.q,x.h,x.k,x.dl[0]])]);
+  return {row,sig,now};
+}
+function profPut(force){
+  if(!fb.ok||!fb.acct||!S.nick||freeze)return;
+  const{row,sig,now}=profRow(false);
   if(sig===lastProfSig)return;
   const due=lastProfAt===0||force||!S.run||now-lastProfAt>=300000;
   if(!due)return;
   lastProfAt=now;lastProfSig=sig;
   /* Si aún no has ejecutado supabase/schema_v4.sql (columna dl), reintenta sin ella para no romper el perfil. */
-  const put=()=>sb.from('profiles').upsert({id:fb.uid,...row()},{onConflict:'id'}).then(({error})=>{
-    if(error){if(!noGs&&/\bgs\b/.test(error.message||'')){noGs=true;return put()}console.warn('Perfil:',error.message)}});
+  const put=()=>{if(noGs)delete row.gs;return sb.from('profiles').upsert({id:fb.uid,...row},{onConflict:'id'}).then(({error})=>{
+    if(error){if(!noGs&&/\bgs\b/.test(error.message||'')){noGs=true;return put()}console.warn('Perfil:',error.message)}})};
   put();
 }
 /* ---------- Cuentas: nombre de usuario (único) + contraseña ----------
@@ -196,6 +206,7 @@ async function pushProg(force){
   try{
     const{data:row,error:se}=await sb.from('progress').select('data,rev').eq('uid',fb.uid).maybeSingle();
     if(se)throw se;
+    fb.pulled=true;
     if(row&&row.data){
       const c=clean(row.data),cr=Math.max(0,Math.floor(Number(row.rev))||0);
       if(cr>(S.rev||0)){ /* ajuste manual desde Supabase (rev + 1): la nube manda, se sustituye lo local */
@@ -258,7 +269,7 @@ async function doRegister(){
     }
     S.nick=raw;lastPrSig='';lastProfSig='';lastProfAt=0;lastPg='';lastPgAt=0;save(true);
     closePres();
-    await syncProgress(true);sync(true);
+    await syncProgress(true);sync(true);liveInit();
     $('#dlg').close();
     await pickInitialSubjects();
     render();toast('Cuenta creada. Tu progreso ya se guarda en la nube.');
@@ -332,7 +343,8 @@ function pwDlg(){
 async function logout(){
   if(!confirm('¿Cerrar sesión? Tu progreso queda guardado en tu cuenta y se restaura al volver a entrar.'))return;
   const b=$('#lo');if(b)b.disabled=true;
-  if(S.run||S.cur>0)finish();
+  /* Si el cronómetro lo lleva otro dispositivo (espejo), aquí solo se deja de mirar: no se termina su sesión */
+  if(liveM){liveNoSql=true;stop()}else if(S.run||S.cur>0)finish();
   const ok=await syncProgress(true);
   if(!ok&&!confirm('No se pudo guardar tu último progreso en la nube. Si cierras sesión ahora, se perderá lo que no esté guardado. ¿Cerrar sesión igualmente?')){if(b)b.disabled=false;return}
   try{await Promise.race([sb.from('profiles').update({online:false,active:null,since:null,last_seen:new Date().toISOString()}).eq('id',fb.uid),new Promise(r=>setTimeout(r,1500))])}catch(e){}
@@ -347,10 +359,15 @@ function members(){
   const tk=dk(),wk=dk(weekFri()),now=Date.now(),out=[];
   new Set([...Object.keys(fb.users),...Object.keys(fb.pres),...(S.nick&&fb.uid?[fb.uid]:[])]).forEach(id=>{
     const me=id===fb.uid,u={...fb.users[id],...fb.pres[id]};
+    /* Sin conexión en tiempo real (pantalla apagada, móvil en el bolsillo…):
+       - si su perfil dice que tiene el cronómetro en marcha, sigue saliendo como «Estudiando» (hasta 6 h sin noticias suyas);
+       - si solo estaba «En línea» sin estudiar, pasa a desconectado en cuanto se pierde su conexión. */
+    if(!me&&!fb.pres[id]&&u.online){const fresh=now-Math.max(+u.updatedAt||0,+u.since||0)<STUDY_TTL*1000;
+      if(!(u.active&&fresh)&&(fb.presReady||now-(+u.lastSeen||0)>7*60e3||!fresh)){u.online=false;u.active=null;u.since=0}}
     if(me&&S.nick){const st=stats(),sk=streakCur();Object.assign(u,{streak:sk.n,streakEnd:sk.end,bestStreak:streakBest(sk.n),nickname:S.nick,avatarColor:S.color,totalSeconds:st.total,todaySeconds:st.today,todayDateKey:tk,weeklySeconds:st.week,weekStartKey:wk,gs:gsOut(),online:fb.ok,active:S.run?SUBJ[S.run].n:null,since:S.run?now+off-S.cur*1000:null,lastSeen:now,updatedAt:now})}
     if(!u.nickname||!NICK_RE.test(String(u.nickname)))return;
     if(!u.online&&now-(u.updatedAt||0)>30*864e5)return;           // usuarios fantasma
-    const extra=(!me&&u.online&&u.active)?Math.min(600,Math.max(0,(now+off-(Math.max(+u.updatedAt||0,+u.since||0)||now+off))/1000)):0; // frescura de datos ajenos
+    const extra=(!me&&u.online&&u.active)?Math.min(STUDY_TTL,Math.max(0,(now+off-(Math.max(+u.updatedAt||0,+u.since||0)||now+off))/1000)):0; // frescura de datos ajenos
     const mk=(d,w,t,sk,se,b,dl)=>{const lv=liveStreak({streak:sk,streakEnd:se});return{daily:(u.todayDateKey===tk?num(d,86400):0)+extra,weekly:(u.weekStartKey===wk?num(w):0)+extra,total:num(t)+extra,streak:lv,best:Math.max(num(b,36500),lv),dl:parseDl(dl)}};
     const grp={};
     const globalStreak=u.streak||0,globalStreakEnd=u.streakEnd||'',globalBest=u.bestStreak||0,globalDl=u.gs?Object.values(u.gs)[0]?.dl:null,gq=u.gs?Number(Object.values(u.gs)[0]?.q):-1,gh=u.gs?Object.values(u.gs)[0]?.h:'',gk=u.gs?Object.values(u.gs)[0]?.k:'';

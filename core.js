@@ -45,7 +45,7 @@ const SYM=['∀','∃','∈','⊂','∪','∩','ℝ','ℕ','ℤ','∑','∫','�
 const blank=()=>({ta:{},cof:{h:[],k:[],q:[],o:[],c:{d:'',w:''}},rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,hr:false,hh:false,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
   tot:Object.fromEntries(Object.keys(SUBJ).map(i=>[i,0])),subs:[...DEFAULT_SUBS],crs:['primero','segundo'],cg:'',hist:{},sess:[],wk:{},ws:{},dq:{},adv:{},
   run:null,cur:0,curAt:0,phase:0,rem:POMO[0]});
-let S=blank(),last=0,loop=null,tick5=0,saveT=0;
+let S=blank(),last=0,loop=null,tick5=0,saveT=0,liveM=null; /* liveM: foto del cronómetro de otro dispositivo cuando este hace de espejo (live.js) */
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NCH='A-Za-z0-9ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝàáâãäåçèéêëìíîïñòóôõöùúûüýÿ',NICK_RE=new RegExp('^['+NCH+']+(?: ['+NCH+']+)*$');
 const nickKey=n=>String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ /g,'');
@@ -188,12 +188,17 @@ function save(now){
   if(now)go();else saveT=setTimeout(go,Math.max(0,3000-(Date.now()-saveAt)));
 }
 let freeze=false; // true mientras se cambia de cuenta: evita que el cierre de la página pise los datos
-addEventListener('pagehide',()=>{if(freeze)return;save(true);sync(true,true)});
+/* persisted = la página se congela pero sigue viva (pantalla apagada, cambio de app): si el cronómetro corre, sigues saliendo como «Estudiando» */
+addEventListener('pagehide',e=>{if(freeze)return;save(true);sync(true,true,(e.persisted&&!!S.run)||!!liveM)});
 /* En móvil el navegador suele matar la pestaña sin lanzar pagehide: se guarda también al pasar a segundo plano. */
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!freeze)save(true)});
 document.addEventListener('visibilitychange',()=>syncListeners());
 /* Varias pestañas: la que arranca el cronómetro manda; las demás se actualizan y se pausan. */
-addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;const v=S.view,g=S.gv,r=S.rank,c=S.cur,ca=S.curAt,ph=S.phase,rm=S.rem;load();S.view=v;S.gv=g;S.rank=r;S.cur=c;S.curAt=ca;S.phase=ph;S.rem=rm;stop();render();sync()});
+addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;
+  /* Con cuenta, cada pestaña es un dispositivo más del cronómetro en vivo (live.js): aquí solo se juntan los datos, sin pausar nada */
+  if(liveOn()){const k={view:S.view,gv:S.gv,rank:S.rank,run:S.run,cur:S.cur,curAt:S.curAt,phase:S.phase,rem:S.rem,mode:S.mode,sel:S.sel,rev:S.rev},old=S;load();const m=mergeProg(old,S);
+    Object.assign(S,k,{tot:m.tot,ta:m.ta,hist:m.hist,sess:m.sess,wk:m.wk,ws:m.ws,dq:m.dq,adv:m.adv,cof:m.cof});render();return}
+  const v=S.view,g=S.gv,r=S.rank,c=S.cur,ca=S.curAt,ph=S.phase,rm=S.rem;load();S.view=v;S.gv=g;S.rank=r;S.cur=c;S.curAt=ca;S.phase=ph;S.rem=rm;stop();render();sync()});
 
 /* ---------- Tiempo ---------- */
 function addTime(id,d){
@@ -201,7 +206,11 @@ function addTime(id,d){
   const w=wkRec(dk(wkStart()),true);w.h[new Date().getHours()]+=d;w[S.mode==='pomo'?'p':'f']+=d;
 }
 function tick(){
-  const now=Date.now();let d=Math.floor((now-last)/1000);if(d<1||!S.run)return;last+=d*1000;
+  if(liveHold)return; /* volviendo de segundo plano: primero se mira si otro dispositivo pausó (live.js) */
+  const now=Date.now();let d=Math.floor((now-last)/1000);if(d<1||!S.run)return;
+  if(liveGapWait(d))return;
+  last+=d*1000;
+  if(liveM)return liveTick(); /* espejo de otro dispositivo */
   if(S.mode==='free'){S.cur+=d;S.curAt=now;addTime(S.run,d)}
   else{
     /* Pomodoro: los segundos se reparten por fases. Si el navegador retrasó el tick (pestaña en segundo plano),
@@ -212,12 +221,12 @@ function tick(){
       if(S.phase===0){S.cur+=u;S.curAt=now;addTime(S.run,u)}
       if(S.rem<=0){
         if(!rang){rang=true;bell(S.phase===0?'work':'rest')}
-        if(S.phase===0){endSession('Pomodoro');S.phase=1;S.rem=POMO[1];toast('Pomodoro completado. Descansa '+S.pb+' minutos.')}
-        else{S.phase=0;S.rem=POMO[0];stop();toast('Descanso terminado.');render()}
+        if(S.phase===0){endSession('Pomodoro');S.phase=1;S.rem=POMO[1];toast('Pomodoro completado. Descansa '+S.pb+' minutos.');liveMark()}
+        else{S.phase=0;S.rem=POMO[0];stop();toast('Descanso terminado.');render();liveMark()}
       }
     }
   }
-  paint();if(++tick5%30===0)sync();save();
+  paint();if(++tick5%30===0)sync();save();liveBeat();
 }
 /* Mientras corre el cronómetro: pantalla encendida (si el navegador lo permite) y título «🟢 Estudiando» sin mostrar horas. */
 const BASE_TITLE=document.title;let wl=null,wlBusy=false;
@@ -234,17 +243,17 @@ async function runFx(){
 }
 document.addEventListener('visibilitychange',runFx);
 function start(){if(!loop){last=Date.now();loop=setInterval(tick,300)}runFx()}
-function stop(){clearInterval(loop);loop=null;S.run=null;runFx()}
+function stop(){clearInterval(loop);loop=null;S.run=null;liveM=null;runFx()}
 function toggle(){
   if(S.run){stop();toast('Pausado')}
   else{appOpenTime=Date.now();load2();S.run=S.sel;audioCtx();start()}
-  render();sync(true);save(true);
+  render();sync(true);save(true);liveMark();
 }
 /* Fusión del Quiz Diario: una respuesta (win/lose) gana a un rechazo; si hay dos respuestas distintas, se queda la de a. */
 const qzMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(k=>{const v=o[k],c=r[k];if(!c||(c==='rej'&&v!=='rej'))r[k]=v}));return r};
 function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r){const o=clean(r);S.tot=o.tot;S.ta=o.ta;S.hist=o.hist;S.sess=o.sess;S.wk=o.wk;S.ws={...S.ws,...o.ws};S.dq=qzMerge(S.dq,o.dq);S.adv=advMerge(S.adv,o.adv);S.cof=cofMerge(S.cof,o.cof)}}catch(e){}}
 function endSession(note){if(S.cur>=10){const at=S.curAt||Date.now();S.sess.unshift({s:S.run||S.sel,d:S.cur,at,n:note});S.sess=S.sess.slice(0,50);const w=wkRec(dk(wkStart(lnow(at))),true);if(!w.l||S.cur>w.l.d)w.l={d:S.cur,s:S.run||S.sel}}S.cur=0;S.curAt=0}
-function finish(){const had=S.cur;stop();endSession(S.mode==='pomo'?'Pomodoro':'Libre');if(had>=10)toast('Sesión guardada: '+hm(had));S.phase=0;S.rem=POMO[0];render();sync(true);save(true)}
+function finish(){const had=S.cur;stop();endSession(S.mode==='pomo'?'Pomodoro':'Libre');if(had>=10)toast('Sesión guardada: '+hm(had));S.phase=0;S.rem=POMO[0];render();sync(true);save(true);liveMark()}
 /* Sonido de fin: un único AudioContext, «desbloqueado» con un toque del usuario (si se creara al terminar el tiempo, el navegador lo silenciaría).
    Pomodoro terminado = campanilla ascendente do-mi-sol-do repetida dos veces; fin del descanso = dos notas suaves descendentes. */
 let AC=null;

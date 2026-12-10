@@ -62,18 +62,32 @@ CHEST.show=function(o){
  document.body.appendChild(ov);
  const cx=ov.querySelector('.cx'),ch=ov.querySelector('.chest'),it=ov.querySelector('.cx-item'),res=ov.querySelector('.cx-res'),bt=ov.querySelector('[data-cx=open]');
  const close=()=>{ov.remove();o.done&&o.done()};bt.focus();
- bt.onclick=()=>{bt.onclick=null;const r=o.roll();
-  cx.classList.add('opening');ch.classList.remove('idle');ch.classList.add('shake');
-  setTimeout(()=>{ch.classList.remove('shake');ch.classList.add('open');
+ const reveal=r=>{ch.classList.remove('shake');ch.classList.add('open');
+   if(r&&r.dup&&!r.id){res.innerHTML='<h3>Cofre ya abierto</h3><p>Ya abriste este cofre en otro dispositivo.</p><button type="button" class="cx-btn" data-cx="close">Vale</button>';
+    cx.classList.add('revealed');res.querySelector('[data-cx=close]').onclick=close;return}
    if(!r){res.innerHTML='<h3>¡Ya lo tienes todo!</h3><p>Has conseguido todos los objetos de este cofre.</p><button type="button" class="cx-btn" data-cx="close">Genial</button>';
     cx.classList.add('revealed');res.querySelector('[data-cx=close]').onclick=close;return}
    const nm=bb(o.who.nick);cx.style.setProperty('--rc',CHEST.rar[r.rar][1]);
    it.innerHTML=r.type==='hat'?`<div class="av" data-hat="${r.id}" style="background:${o.who.color}">${nm}</div>`
     :`<div class="cx-card" data-pbg="${r.id}"><div class="av" style="background:${o.who.color}">${nm}</div><b>${esc(o.who.nick)}</b></div>`;
-   res.innerHTML=`<span class="cx-rar">${CHEST.rar[r.rar][0]}</span><h3>${r.type==='hat'?'¡Nuevo sombrero!':'¡Nueva tarjeta de perfil!'}</h3><p>${r.name}${r.anim?' · animado':''}</p>
+   res.innerHTML=r.dup
+    ?`<span class="cx-rar">${CHEST.rar[r.rar][0]}</span><h3>Cofre ya abierto</h3><p>Lo abriste en otro dispositivo y te tocó: ${r.name}${r.anim?' · animado':''}</p>
+    <button type="button" class="cx-btn" data-cx="close">Vale</button>`
+    :`<span class="cx-rar">${CHEST.rar[r.rar][0]}</span><h3>${r.type==='hat'?'¡Nuevo sombrero!':'¡Nueva tarjeta de perfil!'}</h3><p>${r.name}${r.anim?' · animado':''}</p>
     <button type="button" class="cx-btn" data-cx="equip">${r.type==='hat'?'Ponérmelo ahora':'Usarla ahora'}</button><button type="button" class="cx-btn ghost2" data-cx="close">Más tarde</button>`;
-   cx.classList.add('revealed');CHEST.confetti(cx.querySelector('.cx-stage'),r.rar>=2?60:36);
-   res.querySelector('[data-cx=close]').onclick=close;res.querySelector('[data-cx=equip]').onclick=()=>{close();cofEquip(r)}},950)};
+   cx.classList.add('revealed');if(!r.dup)CHEST.confetti(cx.querySelector('.cx-stage'),r.rar>=2?60:36);
+   res.querySelector('[data-cx=close]').onclick=close;const eq=res.querySelector('[data-cx=equip]');if(eq)eq.onclick=()=>{close();cofEquip(r)}};
+ /* El premio se confirma en el servidor antes de abrir (o.roll puede devolver una promesa). Sin conexión, el cofre se queda cerrado y se puede reintentar. */
+ const go=()=>{bt.onclick=null;
+  cx.classList.add('opening');ch.classList.remove('idle');ch.classList.add('shake');
+  Promise.all([Promise.resolve().then(o.roll).catch(()=>({err:1})),new Promise(f=>setTimeout(f,950))]).then(([r])=>{
+   if(r&&r.err){ch.classList.remove('shake');ch.classList.add('idle');cx.classList.remove('opening');
+    bt.textContent='Sin conexión · Reintentar';bt.onclick=go;
+    if(!ov.querySelector('[data-cx=later]')){const l=document.createElement('button');l.type='button';l.className='cx-btn ghost2';l.dataset.cx='later';l.textContent='Más tarde';
+     l.onclick=()=>{cofHold=Date.now()+5*60e3;ov.remove()};bt.after(l)}
+    return}
+   reveal(r)})};
+ bt.onclick=go;
  return ov};
 
 /* ---------- Inventario de cofres: S.cof = {h:[sombreros], k:[tarjetas], q:[cofres sin abrir], c:{d:día revisado, w:semana revisada}, o:[cofres ya abiertos]} ---------- */
@@ -109,6 +123,7 @@ function cofPlace(kind,keys){
 }
 function cofCheck(){
   if(cofBusy||!S.nick||!fb.ok||!S.cof)return;
+  if(fb.acct&&!fb.pulled)return; /* espera a traer de la nube lo que ya se abrió en otros dispositivos */
   const y=lnow();y.setDate(y.getDate()-1);const yk=dk(y);
   const ws=weekFri();ws.setDate(ws.getDate()-7);const wk=dk(ws),wkeys=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);return dk(d)});
   const needD=S.cof.c.d!==yk,needW=S.cof.c.w!==wk;
@@ -126,23 +141,66 @@ function cofCheck(){
 setInterval(cofCheck,20e3);setTimeout(cofCheck,4000);
 
 /* ---------- Sorteo: rareza según el cofre, y dentro de ella algo que aún no tengas (si ya lo tienes todo, sube de rareza) ---------- */
+const cofItem=(daily,x)=>({type:daily?'hat':'card',id:x.id,name:x.n.replace(/ \(animado\)$/,''),rar:x.r,anim:!!x.a});
 function cofRoll(id){
   const od=CHEST.odds[id],daily=id[0]==='d',pool=daily?COF_HATS:COF_BGS,t=daily?'h':'k';
   let r=Math.random()*100,tier=0;for(let i=0;i<4;i++){if(r<od[i]){tier=i;break}r-=od[i];tier=i}
   const order=[tier,...[1,2,3].map(n=>tier+n).filter(n=>n<4),...[1,2,3].map(n=>tier-n).filter(n=>n>=0)];
-  for(const tr of order){const free=pool.filter(x=>x.r===tr&&!cofHas(t,x.id));if(free.length){const x=free[Math.floor(Math.random()*free.length)];return{type:daily?'hat':'card',id:x.id,name:x.n.replace(/ \(animado\)$/,''),rar:tr,anim:!!x.a}}}
+  for(const tr of order){const free=pool.filter(x=>x.r===tr&&!cofHas(t,x.id));if(free.length)return cofItem(daily,free[Math.floor(Math.random()*free.length)])}
   return null;
+}
+/* ---------- Reclamo en el servidor (tabla chest_claims, clave única uid + per) ----------
+   Así un cofre solo se abre una vez aunque tengas la app abierta en varios móviles u ordenadores:
+   el primero que lo reclama se queda el premio; los demás reciben «ya abierto» y el mismo objeto. */
+let cofHold=0,cofNoSql=false;
+const cofGone=e=>e&&(e.code==='42P01'||e.code==='PGRST205'); /* aún no se ha ejecutado el SQL de chest_claims */
+async function cofClaim(c,r){
+  if(cofNoSql)return {ok:true};
+  if(!fb.ok||!sb||!fb.uid)return {err:1};
+  try{
+    const{error}=await sb.from('chest_claims').insert({uid:fb.uid,per:c.per,chest:c.id,item:r?r.id:null});
+    if(!error)return {ok:true};
+    if(cofGone(error)){cofNoSql=true;console.warn('Cofres: falta la tabla chest_claims (ejecuta supabase/schema.sql). Sin ella se puede abrir un cofre en varios dispositivos.');return {ok:true}}
+    if(error.code!=='23505')throw error;
+    const{data,error:e2}=await sb.from('chest_claims').select('item').eq('uid',fb.uid).eq('per',c.per).maybeSingle();
+    if(e2)throw e2;
+    return {dup:true,item:data?data.item:null};
+  }catch(e){console.warn('Cofres:',e.message||e);return {err:1}}
+}
+/* Mete en el inventario el objeto que salió en otro dispositivo y quita el cofre de la cola */
+function cofTake(c,item){
+  const daily=c.id[0]==='d',t=daily?'h':'k',x=item&&(daily?COF_HATS:COF_BGS).find(p=>p.id===item);
+  if(x&&!cofHas(t,x.id))S.cof[t].push(x.id);
+  S.cof.q=S.cof.q.filter(q=>q.per!==c.per);if(!S.cof.o.includes(c.per))S.cof.o=[...S.cof.o,c.per].sort().slice(-80);
+  save(true);syncProgress(true);
+  return x?{...cofItem(daily,x),dup:true}:{dup:true};
 }
 function cofEquip(r){
   if(r.type==='hat')S.hat=r.id;else S.bg=r.id;
   save(true);render();sync(true);
   toast(r.type==='hat'?`🎩 Te has puesto: ${r.name}`:`🖼️ Tarjeta cambiada: ${r.name}`);
 }
-function cofShowNext(){
-  if(!S.cof||!S.cof.q.length||document.querySelector('.cx-ov')||($('#dlg')&&$('#dlg').open))return;
+let cofPeek=false;
+async function cofShowNext(){
+  if(cofPeek||Date.now()<cofHold||!S.cof||!S.cof.q.length||document.querySelector('.cx-ov')||($('#dlg')&&$('#dlg').open))return;
   const c=S.cof.q[0],daily=c.id[0]==='d';
+  /* ¿ya se abrió en otro dispositivo? entonces no se vuelve a enseñar */
+  if(!cofNoSql&&fb.ok&&sb&&fb.uid){
+    cofPeek=true;let row=null,bad=false;
+    try{const{data,error}=await sb.from('chest_claims').select('item').eq('uid',fb.uid).eq('per',c.per).maybeSingle();
+      if(error){if(cofGone(error))cofNoSql=true;else bad=true}else row=data}catch(e){bad=true}
+    cofPeek=false;
+    if(bad){cofHold=Date.now()+60e3;return}
+    if(row){const r=cofTake(c,row.item);if(r.id)toast(`Ese cofre ya lo abriste en otro dispositivo (${r.name})`);return setTimeout(cofShowNext,600)}
+    if(S.cof.q[0]!==c||document.querySelector('.cx-ov')||($('#dlg')&&$('#dlg').open))return;
+  }
   CHEST.show({id:c.id,place:+c.id[1],per:c.per.slice(2),who:{nick:S.nick,color:S.color},
-    roll:()=>{const r=cofRoll(c.id);if(r)S.cof[daily?'h':'k'].push(r.id);
+    roll:async()=>{
+      if(!S.cof.q.some(x=>x.per===c.per)&&S.cof.o.includes(c.per))return {dup:true}; /* abierto en otra pestaña mientras tanto */
+      const r=cofRoll(c.id),cl=await cofClaim(c,r);
+      if(cl.err)return cl;
+      if(cl.dup)return cofTake(c,cl.item);
+      if(r&&!cofHas(daily?'h':'k',r.id))S.cof[daily?'h':'k'].push(r.id);
       S.cof.q=S.cof.q.filter(x=>x.per!==c.per);S.cof.o=[...S.cof.o,c.per].sort().slice(-80);save(true);syncProgress(true);return r},
     done:()=>setTimeout(cofShowNext,600)});
 }

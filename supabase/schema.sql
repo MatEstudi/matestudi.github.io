@@ -300,3 +300,109 @@ grant execute on function public.admin_users(text), public.admin_progress(text,u
 -- Run to set up the admin key for admin.html --
 -- delete from public.admin_secret;
 -- insert into public.admin_secret(h) values (encode(extensions.digest('LONG_ADMIN_KEY','sha256'),'hex'));
+
+-- 12. COFRES RECLAMADOS (cofres.js)
+--     Un cofre (per = 'd:AAAA-MM-DD' diario o 'w:AAAA-MM-DD' semanal) solo se puede reclamar UNA vez por usuario:
+--     la clave primaria (uid, per) impide abrirlo de nuevo desde otro móvil u ordenador.
+--     Sin update ni delete para los clientes: una vez reclamado, queda así.
+create table if not exists public.chest_claims (
+  uid uuid not null references auth.users(id) on delete cascade,
+  per text not null check (per ~ '^[dw]:\d{4}-\d{2}-\d{2}$'),
+  chest text not null check (chest ~ '^[ds][123]$'),
+  item text check (item is null or item ~ '^[a-z0-9-]{1,20}$'),
+  ts timestamptz not null default now(),
+  primary key (uid, per)
+);
+
+alter table public.chest_claims enable row level security;
+
+drop policy if exists chest_claims_select on public.chest_claims;
+create policy chest_claims_select on public.chest_claims
+  for select to authenticated
+  using (auth.uid() = uid);
+
+drop policy if exists chest_claims_insert on public.chest_claims;
+create policy chest_claims_insert on public.chest_claims
+  for insert to authenticated
+  with check (auth.uid() = uid and (per like 'd:%') = (chest like 'd%'));
+
+revoke all on public.chest_claims from anon, authenticated;
+grant select, insert on public.chest_claims to authenticated;
+
+-- 13. CRONÓMETRO EN VIVO ENTRE DISPOSITIVOS (live.js)
+--     Una fila por cuenta con el estado del cronómetro. Los dispositivos la escriben con live_put (solo gana una acción más nueva
+--     o el latido del mismo dispositivo dueño) y la escuchan en tiempo real con Supabase Realtime.
+create table if not exists public.live_timer (
+  uid uuid primary key references auth.users(id) on delete cascade,
+  dev text not null check (char_length(dev) between 1 and 40),
+  act bigint not null default 0 check (act >= 0),
+  run text check (run is null or char_length(run) <= 30),
+  sel text not null default '' check (char_length(sel) <= 30),
+  mode text not null default 'free' check (mode in ('free', 'pomo')),
+  cur integer not null default 0 check (cur between 0 and 86400),
+  phase smallint not null default 0 check (phase in (0, 1)),
+  rem integer not null default 0 check (rem between 0 and 86400),
+  day text not null default '' check (char_length(day) <= 10),
+  ds integer not null default 0 check (ds between 0 and 86400),
+  at timestamptz not null default now()
+);
+
+alter table public.live_timer enable row level security;
+
+drop policy if exists live_timer_select on public.live_timer;
+create policy live_timer_select on public.live_timer
+  for select to authenticated using (auth.uid() = uid);
+
+drop policy if exists live_timer_insert on public.live_timer;
+create policy live_timer_insert on public.live_timer
+  for insert to authenticated with check (auth.uid() = uid);
+
+drop policy if exists live_timer_update on public.live_timer;
+create policy live_timer_update on public.live_timer
+  for update to authenticated using (auth.uid() = uid) with check (auth.uid() = uid);
+
+revoke all on public.live_timer from anon, authenticated;
+grant select, insert, update on public.live_timer to authenticated;
+
+create or replace function public.live_put(p_dev text, p_act bigint, p_run text, p_sel text, p_mode text,
+  p_cur integer, p_phase integer, p_rem integer, p_day text, p_ds integer)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare r public.live_timer;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  insert into public.live_timer as l (uid, dev, act, run, sel, mode, cur, phase, rem, day, ds, at)
+  values (auth.uid(), p_dev, p_act, p_run, coalesce(p_sel, ''), coalesce(p_mode, 'free'), p_cur, p_phase, p_rem, coalesce(p_day, ''), coalesce(p_ds, 0), now())
+  on conflict (uid) do update set
+    dev = excluded.dev, act = excluded.act, run = excluded.run, sel = excluded.sel, mode = excluded.mode,
+    cur = excluded.cur, phase = excluded.phase, rem = excluded.rem, day = excluded.day, ds = excluded.ds, at = excluded.at
+  where l.act < excluded.act or (l.act = excluded.act and l.dev = excluded.dev);
+  select * into r from public.live_timer where uid = auth.uid();
+  return jsonb_build_object('row', to_jsonb(r), 'now', now());
+end;
+$$;
+
+create or replace function public.live_get()
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select jsonb_build_object('row', (select to_jsonb(l) from public.live_timer l where l.uid = auth.uid()), 'now', now());
+$$;
+
+revoke all on function public.live_put(text, bigint, text, text, text, integer, integer, integer, text, integer), public.live_get() from public, anon;
+grant execute on function public.live_put(text, bigint, text, text, text, integer, integer, integer, text, integer), public.live_get() to authenticated;
+
+-- Avisos en tiempo real de los cambios de live_timer (Realtime respeta la RLS: cada uno solo recibe su fila)
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'live_timer') then
+    alter publication supabase_realtime add table public.live_timer;
+  end if;
+end $$;

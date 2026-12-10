@@ -145,7 +145,8 @@ const irrFx=m=>{const c=rcCls(m);
   /* ℂ en Comunidad: el plano complejo. Dos órbitas con estela, números complejos que flotan en espiral, aurora en el borde y estrellas */
   if(c.includes(' rc5 '))return '<div class="cxfx" aria-hidden="true"><s class="o1"></s><s class="o2"></s><b style="--x:10%;--d:0s">i</b><b style="--x:26%;--d:2.3s">√−1</b><b style="--x:40%;--d:4.6s">a+bi</b><b style="--x:76%;--d:1.2s">e<sup>iπ</sup></b><b style="--x:90%;--d:3.5s">|z|</b><b style="--x:18%;--d:5.8s">ℂ</b><i style="--x:12%;--y:24%;--d:0s"></i><i style="--x:46%;--y:80%;--d:.8s"></i><i style="--x:84%;--y:18%;--d:1.6s"></i><i style="--x:70%;--y:84%;--d:2.4s"></i></div>';
   return ''};
-const rcCls=m=>{const i=S.hr?0:eqRank(m.total,m.me?S.eq:m.eq); /* con el interruptor de tarjetas apagado no se ven las de nadie (ni las tuyas ni las de los demás); equipar Naturales solo cambia la tuya */
+/* Solo una tarjeta de perfil equipada: si llevas un fondo (cofres, adviento…), la tarjeta de rango y sus efectos (π, e, √2, destellos, borde) no se ven */
+const rcCls=m=>{const i=S.hr||(m.me?bgOf():m.bg)?0:eqRank(m.total,m.me?S.eq:m.eq); /* con el interruptor de tarjetas apagado no se ven las de nadie (ni las tuyas ni las de los demás); equipar Naturales solo cambia la tuya */
   return ' rc rc'+i+(i?' rcx':'')};
 const rankOf=sec=>RANKS.reduce((a,r,i)=>sec>=r.h*3600?i:a,0);
 /* Decimales de π (1 200 caracteres = 50 líneas de 24). Cada línea mide lo mismo, así que el bucle del movimiento es exacto:
@@ -163,9 +164,9 @@ const RKDECO=['',
   `<svg class="dc" viewBox="0 0 250 250" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M10 125H240M125 10V240" stroke-opacity=".5" stroke-width="1.5"/><path d="M233 119l7 6-7 6M119 17l6-7 6 7" stroke-opacity=".6" stroke-width="1.5"/><circle cx="125" cy="125" r="82" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 5"/></g><g fill="#fff" fill-opacity=".85" style="font:italic 600 13px var(--f1)"><text x="226" y="114">Re</text><text x="133" y="22">Im</text></g><g class="orb"><path d="M125 125H207" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="207" cy="125" r="9" fill="#fff" fill-opacity=".25"/><circle cx="207" cy="125" r="5" fill="#fff"/></g></svg>`];
 let rkOpen=false;
 function rankCard(){
-  const tot=stats().total,ri=rankOf(tot),r=RANKS[ri],nx=RANKS[ri+1],vi=eqRank(tot,S.eq); /* vi: tarjeta equipada */
+  const tot=stats().total,ri=rankOf(tot),r=RANKS[ri],nx=RANKS[ri+1],bq=bgOf(),vi=bq?0:eqRank(tot,S.eq); /* vi: tarjeta de rango equipada · con un fondo equipado se ve el fondo */
   const pr=nx?Math.min(100,(tot-r.h*3600)/((nx.h-r.h)*3600)*100):100;
-  return `<div class="card rk k${vi} bg${vi}" data-s="${r.s}" data-rk="1">${RKDECO[vi]}<small class="k">Tu rango</small><div class="sym">${r.s}</div><div class="big">${r.n}</div><div class="cap">${r.d}</div>
+  return `<div class="card rk k${vi} bg${vi}" data-s="${r.s}" data-rk="1"${bq?bgA(bq):''}>${RKDECO[vi]}<small class="k">Tu rango</small><div class="sym">${r.s}</div><div class="big">${r.n}</div><div class="cap">${r.d}</div>
     <div class="rkp"><i style="width:${pr}%"></i></div>
     <div class="cap" style="margin-top:8px">${nx?`${hm(tot)} de ${nx.h} h · te faltan ${hm(nx.h*3600-tot)} para ${nx.s} ${nx.n}`:`${hm(tot)} estudiadas · has llegado al rango máximo`}</div><div class="cap" style="margin-top:6px;opacity:.75">${rkOpen?'▴ Ocultar rangos':'▾ Ver todos los rangos'}</div></div>`;
 }
@@ -536,6 +537,7 @@ function openTodayAdjust(){
   $('#aok').onclick=()=>{const sid=$('#adj-sub').value;const raw=$('#adj-min').value.trim();const min=parseInt(raw,10);if(!raw||isNaN(min)||min<1){toast('Escribe minutos válidos (1-1440)');return}adjustToday(sid,min);d.close()};
 }
 function adjustToday(sid,min){
+  if(liveM){toast('El cronómetro está en marcha en otro dispositivo: pausa primero para restar tiempo');return}
   if(min<1||min>1440){toast('Minutos inválidos');return}
   const tk=dk(),st=S.hist[tk]||{};
   const delta=min*60;
@@ -647,12 +649,12 @@ document.addEventListener('click',e=>{
   const t=e.target,q=s=>t.closest(s);let x;
   if(MINI&&(q('[data-stk]')||q('#today-card')))return; /* en el notch no se abren diálogos grandes */
   if((x=q('#nav button')))return S.view=x.dataset.v,render();
-  if((x=q('[data-sub]'))){if(S.run)return toast('Pausa el cronómetro para cambiar de asignatura');S.sel=x.dataset.sub;save();return render()}
+  if((x=q('[data-sub]'))){if(S.run)return toast('Pausa el cronómetro para cambiar de asignatura');S.sel=x.dataset.sub;save();liveMark();return render()}
   if(q('#full')){const m=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.notch;return m?m.postMessage('openFull'):window.open(location.pathname,'_blank')}
   if(q('#go')){initNotif(true);return toggle()}
   if(q('#fin'))return finish();
   if(q('[data-rk]'))return rkOpen=!rkOpen,render();
-  if((x=q('[data-mode]'))){if(S.run)return toast('Pausa el cronómetro para cambiar de modo');S.mode=x.dataset.mode;S.cur=0;S.phase=0;S.rem=POMO[0];save();return render()}
+  if((x=q('[data-mode]'))){if(S.run)return toast('Pausa el cronómetro para cambiar de modo');S.mode=x.dataset.mode;S.cur=0;S.phase=0;S.rem=POMO[0];save();liveMark();return render()}
   if((x=q('[data-range]')))return S.range=+x.dataset.range,save(),render();
     if((x=q('[data-wo]')))return wrapOff+=+x.dataset.wo,render();
   if(q('[data-wrep]'))return openStory();
