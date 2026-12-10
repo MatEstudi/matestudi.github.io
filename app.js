@@ -146,8 +146,9 @@ const irrFx=m=>{const c=rcCls(m);
   if(c.includes(' rc5 '))return '<div class="cxfx" aria-hidden="true"><s class="o1"></s><s class="o2"></s><b style="--x:10%;--d:0s">i</b><b style="--x:26%;--d:2.3s">√−1</b><b style="--x:40%;--d:4.6s">a+bi</b><b style="--x:76%;--d:1.2s">e<sup>iπ</sup></b><b style="--x:90%;--d:3.5s">|z|</b><b style="--x:18%;--d:5.8s">ℂ</b><i style="--x:12%;--y:24%;--d:0s"></i><i style="--x:46%;--y:80%;--d:.8s"></i><i style="--x:84%;--y:18%;--d:1.6s"></i><i style="--x:70%;--y:84%;--d:2.4s"></i></div>';
   return ''};
 /* Solo una tarjeta de perfil equipada: si llevas un fondo (cofres, adviento…), la tarjeta de rango y sus efectos (π, e, √2, destellos, borde) no se ven */
-const rcCls=m=>{const i=S.hr||(m.me?bgOf():m.bg)?0:eqRank(m.total,m.me?S.eq:m.eq); /* con el interruptor de tarjetas apagado no se ven las de nadie (ni las tuyas ni las de los demás); equipar Naturales solo cambia la tuya */
-  return ' rc rc'+i+(i?' rcx':'')};
+const rcCls=m=>{const r=S.hr?0:eqRank(m.total,m.me?S.eq:m.eq),i=(m.me?bgOf():m.bg)?0:r; /* con el interruptor de tarjetas apagado no se ven las de nadie (ni las tuyas ni las de los demás); equipar Naturales solo cambia la tuya */
+  /* rc*: fondo de la tarjeta (un fondo equipado lo sustituye). rf*: efecto del logo de rango, que sigue al rango aunque lleves fondo */
+  return ' rc rc'+i+(i?' rcx':'')+' rf rf'+r+(r?' rfx':'')};
 const rankOf=sec=>RANKS.reduce((a,r,i)=>sec>=r.h*3600?i:a,0);
 /* Decimales de π (1 200 caracteres = 50 líneas de 24). Cada línea mide lo mismo, así que el bucle del movimiento es exacto:
    no hay línea corta ni «3.14» que reaparezca a la vista; el texto se justifica al ancho de la tarjeta. */
