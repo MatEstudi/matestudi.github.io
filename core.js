@@ -42,7 +42,7 @@ const DEFAULT_SUBS=['fonaments','algebra','analisi'];
 const NOWRAP='otros'; // no cuenta para «más/menos estudiada» ni «asignatura en alza/caída» del Recap
 const IDS=Object.keys(SUBJ),COLORS=['#6366f1','#10b981','#f43f5e','#f59e0b','#8b5cf6','#0ea5e9','#ec4899','#14b8a6'];
 const SYM=['∀','∃','∈','⊂','∪','∩','ℝ','ℕ','ℤ','∑','∫','∞','⇒','⇔','≠','≤','≥','λ','ϵ','δ'];
-const blank=()=>({ta:{},cof:{h:[],k:[],q:[],o:[],c:{d:'',w:''}},rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,hr:false,hh:false,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
+const blank=()=>({fmt:2,tb:{},cof:{h:[],k:[],q:[],o:[],c:{d:'',w:''}},rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,hr:false,hh:false,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
   tot:Object.fromEntries(Object.keys(SUBJ).map(i=>[i,0])),subs:[...DEFAULT_SUBS],crs:['primero','segundo'],cg:'',hist:{},sess:[],wk:{},ws:{},dq:{},adv:{},
   run:null,cur:0,curAt:0,phase:0,rem:POMO[0]});
 let S=blank(),last=0,loop=null,tick5=0,saveT=0,liveM=null; /* liveM: foto del cronómetro de otro dispositivo cuando este hace de espejo (live.js) */
@@ -138,9 +138,41 @@ function checkDailyRank(){
   lastDailyRank=myRank;
 }
 
-/* ---------- Persistencia (con migración de la v1 y validación) ---------- */
-function clean(p){
-  const b=blank(),o=p&&typeof p==='object'?p:{};
+/* ---------- Tiempo estudiado: contadores por dispositivo ----------
+   Cada día de hist guarda los totales que lee la app (t, una clave por asignatura y q = parte del viernes antes de las 14:00)
+   y, además, de dónde salen:
+     b / bq = base heredada del formato antiguo (lo que había antes de estos contadores) · ba = su sello de «Restar» antiguo
+     d  = {dispositivo:{asignatura:segundos}}: lo que ha sumado cada dispositivo mientras llevaba el cronómetro
+     dq = igual, solo la parte del viernes antes de las 14:00
+     r  = {dispositivo:{asignatura:segundos}}: lo restado con «Restar tiempo de hoy» en cada dispositivo
+   Cada contador solo lo hace crecer su propio dispositivo, así que al fusionar basta con el máximo de cada (dispositivo, asignatura):
+   no se pierde tiempo aunque dos dispositivos estudien sin haberse sincronizado entre medias, y una resta no pisa lo estudiado en otro.
+   Los totales se recalculan siempre a partir de los contadores (deriveDay). Lo mismo para wk (horas, libre/pomodoro) con deriveWk.
+   tot ya no es un contador aparte: es tb (base heredada) + la suma de todos los días. */
+const DEV_RE=/^[A-Za-z0-9-]{1,40}$/;
+const numMap=(m,max=86400)=>{const r={};if(m&&typeof m==='object')IDS.forEach(i=>{const v=num(m[i],max);if(v)r[i]=v});return r};
+const devMap=m=>{const r={};if(m&&typeof m==='object')Object.keys(m).filter(k=>DEV_RE.test(k)).slice(0,300).forEach(k=>{const v=numMap(m[k]);if(Object.keys(v).length)r[k]=v});return r};
+const sumDev=(m,i)=>{let s=0;for(const k in m||{})s+=(m[k]&&m[k][i])||0;return s};
+const hasCnt=e=>!!e&&(Object.keys(e.d||{}).length>0||Object.keys(e.r||{}).length>0);
+function deriveDay(e){
+  let t=0;const q={},b=e.b||{},bq=e.bq||{};
+  IDS.forEach(i=>{
+    const v=Math.min(86400,Math.max(0,(b[i]||0)+sumDev(e.d,i)-sumDev(e.r,i)));if(v)e[i]=v;else delete e[i];t+=v;
+    const x=Math.min(v,(bq[i]||0)+sumDev(e.dq,i));if(x)q[i]=x});
+  e.t=t;if(Object.keys(q).length)e.q=q;else delete e.q;
+  ['b','bq','d','dq','r'].forEach(k=>{if(e[k]&&!Object.keys(e[k]).length)delete e[k]});
+  return e;
+}
+const W0=()=>({h:Array(24).fill(0),f:0,p:0});
+const wkNum=v=>{const o=v&&typeof v==='object'?v:{},h=(Array.isArray(o.h)?o.h:[]).slice(0,24).map(n=>num(n,604800));while(h.length<24)h.push(0);return{h,f:num(o.f,604800),p:num(o.p,604800)}};
+function deriveWk(w){const x=W0(),add=o=>{if(!o)return;o.h.forEach((v,i)=>x.h[i]+=v);x.f+=o.f;x.p+=o.p};add(w.b);Object.values(w.d||{}).forEach(add);w.h=x.h;w.f=x.f;w.p=x.p;if(w.d&&!Object.keys(w.d).length)delete w.d;return w}
+function recalcTot(st=S){const t={};IDS.forEach(i=>t[i]=(st.tb&&st.tb[i])||0);Object.values(st.hist||{}).forEach(e=>IDS.forEach(i=>{if(e[i])t[i]+=e[i]}));st.tot=t;return t}
+const applyProg=m=>{S.tb=m.tb;S.tot=m.tot;S.hist=m.hist;S.sess=m.sess;S.wk=m.wk;S.ws=m.ws;S.dq=m.dq;S.adv=m.adv;S.cof=m.cof};
+
+/* ---------- Persistencia (con migración de la v1 y validación) ----------
+   flat=true: se ignoran los contadores y se toman los totales tal cual (ajuste manual desde admin, rev + 1). */
+function clean(p,flat){
+  const b=blank(),o=p&&typeof p==='object'?p:{},legacy=flat||!(Number(o.fmt)>=2);
   b.rev=Math.max(0,Math.floor(Number(o.rev))||0);
   b.theme=o.theme==='dark'?'dark':'light';
   b.nick=String(o.nick??o.userProfile?.nickname??'').trim().slice(0,20);
@@ -153,19 +185,26 @@ function clean(p){
     b.crs=Object.keys(GR).filter(g=>cr.includes(g));
     let sx=sb.filter(i=>b.crs.includes(SUBJ[i].g));if(!sx.length)sx=IDS.filter(i=>SUBJ[i].g===b.crs[0]);
     b.subs=sx;b.cg=GR[o.cg]?o.cg:'';if(!b.subs.includes(b.sel)&&b.sel!=='otros')b.sel=b.subs[0]}
-  /* Sesión en curso: se recupera al recargar o reabrir (queda en pausa, lista para «Reanudar» o «Terminar»). */
+  /* Sesión en pausa: se recupera al recargar o reabrir, lista para «Reanudar» o «Terminar». Si el cronómetro estaba EN MARCHA, lo retoma runRestore(). */
   b.phase=o.phase===1?1:0;b.cur=num(o.cur,86400);b.curAt=b.cur>0?num(o.curAt,1e13):0;
   {const L=(b.phase?b.pb:b.pw)*60,r=num(o.rem,L);b.rem=r>0&&r<=L?r:L}
-  IDS.forEach(i=>{
-    b.tot[i]=num(o.tot?.[i]??o.subjects?.[i]?.totalSeconds);
-    {const a=num(o.ta?.[i],1e13);if(a)b.ta[i]=a} /* ta: cuándo restaste tiempo a esa asignatura (ver mergeProg) */
-  });
   const h=o.hist??o.dailyHistory;
   if(h&&typeof h==='object')Object.keys(h).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).forEach(k=>{
-    const e={t:0};IDS.forEach(i=>{e[i]=num(h[k]?.[i],86400);e.t+=e[i]});const q0=h[k]?.q,q=Array.isArray(q0)?Object.fromEntries(['fonaments','algebra','analisi','otros'].map((i,j)=>[i,num(q0[j],86400)])):q0&&typeof q0==='object'?q0:null;
-    if(q){const o={};IDS.forEach(i=>{const v=Math.min(num(q[i],86400),e[i]);if(v)o[i]=v});if(Object.keys(o).length)e.q=o}{const a=num(h[k]?.a,1e13);if(a)e.a=a}if(e.t||e.a)b.hist[k]=e});
-  const wk=o.wk;if(wk&&typeof wk==='object')Object.keys(wk).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-12).forEach(k=>{const v=wk[k]||{},h=(Array.isArray(v.h)?v.h:[]).slice(0,24).map(n=>num(n,86400));while(h.length<24)h.push(0);
-    const l=v.l&&IDS.includes(v.l.s)&&num(v.l.d,86400)>0?{d:num(v.l.d,86400),s:v.l.s}:null;b.wk[k]={h,f:num(v.f,604800),p:num(v.p,604800),l}});
+    const x=h[k]&&typeof h[k]==='object'?h[k]:{},e={};
+    if(!legacy&&(x.b||x.d||x.r)){e.b=numMap(x.b);e.bq=numMap(x.bq);e.d=devMap(x.d);e.dq=devMap(x.dq);e.r=devMap(x.r);const a=num(x.ba,1e13);if(a)e.ba=a}
+    else{ /* formato antiguo (o ajuste de admin): sus totales pasan a ser la base del día */
+      e.b=numMap(x);const q0=x.q;e.bq=numMap(Array.isArray(q0)?Object.fromEntries(['fonaments','algebra','analisi','otros'].map((i,j)=>[i,q0[j]])):q0);
+      const a=num(x.a,1e13);if(a)e.ba=a}
+    deriveDay(e);if(e.t||e.ba||hasCnt(e))b.hist[k]=e});
+  /* tb: tiempo total que no está en ningún día (datos de la v1). En el formato antiguo se saca de tot − suma de los días. */
+  if(legacy)IDS.forEach(i=>{const t=num(o.tot?.[i]??o.subjects?.[i]?.totalSeconds),s=Object.values(b.hist).reduce((a,e)=>a+(e[i]||0),0);if(t>s)b.tb[i]=t-s});
+  else b.tb=numMap(o.tb,1e9);
+  recalcTot(b);
+  const wk=o.wk;if(wk&&typeof wk==='object')Object.keys(wk).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-12).forEach(k=>{const v=wk[k]&&typeof wk[k]==='object'?wk[k]:{};
+    const w={l:v.l&&IDS.includes(v.l.s)&&num(v.l.d,86400)>0?{d:num(v.l.d,86400),s:v.l.s}:null};
+    if(!legacy&&(v.b||v.d)){if(v.b)w.b=wkNum(v.b);const dd={};if(v.d&&typeof v.d==='object')Object.keys(v.d).filter(x=>DEV_RE.test(x)).slice(0,300).forEach(x=>{dd[x]=wkNum(v.d[x])});if(Object.keys(dd).length)w.d=dd}
+    else w.b=wkNum(v);
+    b.wk[k]=deriveWk(w)});
   const ws=o.ws;if(ws&&typeof ws==='object')Object.keys(ws).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&ws[k]).sort().slice(-12).forEach(k=>{b.ws[k]=1});
   b.sess=(Array.isArray(o.sess??o.sessions)?(o.sess??o.sessions):[]).map(x=>({s:x.s??x.subjectId,d:num(x.d??x.durationSeconds,86400),at:x.at??(Date.parse(x.dateISO)||0),n:String(x.n??x.note??'').slice(0,60)})).filter(x=>IDS.includes(x.s)&&x.d>0).slice(0,50);
   /* Quiz diario: dq = {'AAAA-MM-DD':'rej'|'win'|'lose'} (últimos 400 días) */
@@ -184,41 +223,104 @@ let saveAt=0,saveWarned=false;
 function save(now){
   clearTimeout(saveT);
   const go=()=>{saveAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify({...S,run:null}))}catch(e){
-    if(!saveWarned){saveWarned=true;toast('No se puede guardar en este navegador (almacenamiento lleno o bloqueado). Tu progreso podría perderse.',6000)}}};
+    if(!saveWarned){saveWarned=true;toast('No se puede guardar en este navegador (almacenamiento lleno o bloqueado). Tu progreso podría perderse.',6000)}}runPut()};
   if(now)go();else saveT=setTimeout(go,Math.max(0,3000-(Date.now()-saveAt)));
+}
+/* ---------- Cronómetro en marcha que sobrevive a cierres y recargas ----------
+   Si el sistema mata la pestaña (pantalla apagada, PWA en segundo plano) no llega a saltar pagehide y antes se perdía todo el rato
+   en segundo plano. Ahora la pestaña que lleva el cronómetro guarda en RUN_KEY qué cronometra y hasta cuándo ha sumado (at).
+   Al volver a abrir la app, runRestore() lo retoma y suma el hueco (como si la pestaña hubiera seguido viva, máx. STUDY_TTL).
+   closed = la página se cerró o recargó de verdad (pagehide): si vuelve en menos de RUN_REOPEN es una recarga y se sigue;
+   si no, se cerró a propósito y queda en pausa con lo que llevaba (como antes). Solo escribe RUN_KEY la pestaña dueña. */
+const RUN_KEY=KEY+':run',RUN_REOPEN=30e3;let runClosed=0,runCap=0,gapDev=null,gapToast=false,runHold=0;
+function runPut(){
+  if(freeze||!S.run||liveM)return;
+  try{localStorage.setItem(RUN_KEY,JSON.stringify({run:S.run,dev:LIVE_DEV,at:last,act:liveAct,cur:S.cur,phase:S.phase,rem:S.rem,mode:S.mode,closed:runClosed}))}catch(e){}
+}
+const runRec=()=>{try{const r=JSON.parse(localStorage.getItem(RUN_KEY)||'null');return r&&typeof r==='object'?r:null}catch(e){return null}};
+function runClear(){const r=runRec();if(r&&r.dev!==LIVE_DEV)return;try{localStorage.removeItem(RUN_KEY)}catch(e){}}
+/* ¿Otra pestaña viva de este navegador? Se pregunta por BroadcastChannel (las que están en segundo plano también contestan). */
+const BC=(()=>{try{return 'BroadcastChannel' in window?new BroadcastChannel('matestudi'):null}catch(e){return null}})();
+if(BC)BC.addEventListener('message',e=>{const m=e.data||{};if(m.q==='hi')BC.postMessage({a:1,dev:LIVE_DEV,run:!!(S.run&&!liveM)})});
+const bcHello=()=>new Promise(res=>{if(!BC)return res(null);const got=[],h=e=>{const m=e.data||{};if(m.a)got.push(m)};BC.addEventListener('message',h);try{BC.postMessage({q:'hi'})}catch(e){}setTimeout(()=>{BC.removeEventListener('message',h);res(got)},300)});
+async function runRestore(){
+  const peers=await bcHello();
+  if(peers&&peers.some(m=>m.dev===LIVE_DEV))liveNewDev(); /* pestaña duplicada (copia el sessionStorage): necesita su propio identificador */
+  const r=runRec();if(!r||!IDS.includes(r.run)||!(+r.at>0))return;
+  const now=Date.now();
+  if(!r.closed&&(peers?peers.some(m=>m.dev===r.dev):now-r.at<15e3))return; /* lo lleva otra pestaña que sigue abierta */
+  try{localStorage.removeItem(RUN_KEY)}catch(e){}
+  S.sel=r.run;S.mode=r.mode==='pomo'&&S.pomo?'pomo':'free';S.phase=S.mode==='pomo'&&r.phase===1?1:0;S.cur=num(r.cur,86400);S.curAt=S.cur?Math.min(now,num(r.at,1e13)):0;
+  {const L=POMO[S.phase],m=num(r.rem,L);S.rem=m>0?m:L}
+  if(r.closed&&now-r.closed>RUN_REOPEN){save(true);return} /* la cerraste a propósito: queda en pausa con lo que llevaba */
+  S.run=r.run;last=Math.min(now,+r.at);runCap=last+STUDY_TTL*1000;
+  gapDev=DEV_RE.test(String(r.dev))?r.dev:null; /* el hueco va al contador de la pestaña que lo cronometraba: si otro dispositivo ya lo sumó como espejo, no cuenta dos veces */
+  gapToast=true;liveAct=Math.max(liveAct,num(r.act,1e15));runRestored={act:num(r.act,1e15),dev:String(r.dev)};
+  if(S.nick)runHold=Date.now(); /* con cuenta, antes de sumar el hueco se mira en la nube si mientras tanto otro dispositivo pausó o siguió (live.js) */
+  start(true);save(true);
+}
+const runHolding=()=>{if(!runHold)return false;if(Date.now()-runHold>12e3){runHold=0;return false}return true};
+function capStop(){
+  runCap=0;stop();toast('El cronómetro llevaba más de '+Math.round(STUDY_TTL/3600)+' h en marcha con la app cerrada: se ha pausado. Si no estabas estudiando, usa «Restar tiempo de hoy».',8000);
+  render();sync(true);save(true);liveMark();
 }
 let freeze=false; // true mientras se cambia de cuenta: evita que el cierre de la página pise los datos
 /* persisted = la página se congela pero sigue viva (pantalla apagada, cambio de app): si el cronómetro corre, sigues saliendo como «Estudiando» */
-addEventListener('pagehide',e=>{if(freeze)return;save(true);sync(true,true,(e.persisted&&!!S.run)||!!liveM)});
+addEventListener('pagehide',e=>{if(freeze)return;if(!e.persisted&&S.run&&!liveM)runClosed=Date.now();save(true);sync(true,true,(e.persisted&&!!S.run)||!!liveM)});
+addEventListener('pageshow',e=>{if(e.persisted){runClosed=0;runPut()}});
 /* En móvil el navegador suele matar la pestaña sin lanzar pagehide: se guarda también al pasar a segundo plano. */
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!freeze)save(true)});
 document.addEventListener('visibilitychange',()=>syncListeners());
-/* Varias pestañas: la que arranca el cronómetro manda; las demás se actualizan y se pausan. */
-addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;
-  /* Con cuenta, cada pestaña es un dispositivo más del cronómetro en vivo (live.js): aquí solo se juntan los datos, sin pausar nada */
-  if(liveOn()){const k={view:S.view,gv:S.gv,rank:S.rank,run:S.run,cur:S.cur,curAt:S.curAt,phase:S.phase,rem:S.rem,mode:S.mode,sel:S.sel,rev:S.rev},old=S;load();const m=mergeProg(old,S);
-    Object.assign(S,k,{tot:m.tot,ta:m.ta,hist:m.hist,sess:m.sess,wk:m.wk,ws:m.ws,dq:m.dq,adv:m.adv,cof:m.cof});render();return}
-  const v=S.view,g=S.gv,r=S.rank,c=S.cur,ca=S.curAt,ph=S.phase,rm=S.rem;load();S.view=v;S.gv=g;S.rank=r;S.cur=c;S.curAt=ca;S.phase=ph;S.rem=rm;stop();render();sync()});
+/* Sin cuenta: si mientras esta pestaña estaba congelada otra retomó el cronómetro, esta deja de contar (ya lo lleva la otra). */
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!S.run||liveM||liveOn())return;const r=runRec();if(r&&r.run&&r.dev!==LIVE_DEV&&!r.closed){stop();render();toast('El cronómetro sigue en otra pestaña')}});
+/* Varias pestañas: los datos se FUSIONAN (nunca se pisa lo que sumó otra pestaña) y el cronómetro solo se pausa si otra pestaña lo arranca. */
+addEventListener('storage',e=>{
+  if(e.key===RUN_KEY){ /* sin cuenta, la pestaña que arranca el cronómetro manda (con cuenta lo resuelve el cronómetro en vivo de live.js) */
+    let r=null;try{r=JSON.parse(e.newValue||'null')}catch(x){}
+    if(r&&r.run&&r.dev!==LIVE_DEV&&!r.closed&&S.run&&!liveM&&!liveOn()){stop();render();toast('El cronómetro sigue en otra pestaña')}
+    return}
+  if(e.key!==KEY||!e.newValue)return;
+  /* La sesión en curso (cur, fase…) es de esta pestaña si cronometra, si hay cuenta (la reparte live.js) o si otra pestaña viva la está cronometrando;
+     si no, se adopta la sesión en pausa que ha guardado la otra pestaña. */
+  const r=runRec(),own=liveOn()||!!S.run||!!(r&&r.run&&r.dev!==LIVE_DEV&&!r.closed),old=S;
+  const k={view:S.view,gv:S.gv,rank:S.rank,rev:S.rev,run:S.run},sk={cur:S.cur,curAt:S.curAt,phase:S.phase,rem:S.rem,mode:S.mode,sel:S.sel};
+  load();applyProg(mergeProg(old,S));Object.assign(S,k,own?sk:{});render()});
 
 /* ---------- Tiempo ---------- */
-function addTime(id,d){
-  S.tot[id]+=d;const k=dk(),e=S.hist[k]||(S.hist[k]={t:0,...Object.fromEntries(IDS.map(i=>[i,0]))});e[id]+=d;e.t+=d;if(isPre()){const q=e.q||(e.q={});q[id]=(q[id]||0)+d}
-  const w=wkRec(dk(wkStart()),true);w.h[new Date().getHours()]+=d;w[S.mode==='pomo'?'p':'f']+=d;
+/* Suma s segundos de la asignatura id al día y la hora del instante at, en el contador del dispositivo dev */
+function addTimeAt(id,s,at,dev=LIVE_DEV){
+  if(!(s>0)||!IDS.includes(id))return;
+  const ld=lnow(at),k=dk(ld),e=S.hist[k]||(S.hist[k]={t:0}),before=e[id]||0;
+  const dd=e.d||(e.d={}),m=dd[dev]||(dd[dev]={});m[id]=(m[id]||0)+s;
+  if(isPre(ld)){const qq=e.dq||(e.dq={}),n=qq[dev]||(qq[dev]={});n[id]=(n[id]||0)+s}
+  deriveDay(e);S.tot[id]=(S.tot[id]||0)+(e[id]||0)-before;
+  const w=wkRec(dk(wkStart(ld)),true),wd=w.d||(w.d={}),x=wd[dev]||(wd[dev]=W0()),hr=new Date(at).getHours(),kk=S.mode==='pomo'?'p':'f';
+  x.h[hr]+=s;x[kk]+=s;w.h[hr]+=s;w[kk]+=s;
+}
+/* Suma el tramo [from, to) repartido por horas: un hueco largo (pantalla apagada) que cruza las 4:00 va a cada día que le toca */
+function credit(id,from,to,dev){
+  const tot=Math.round((to-from)/1000);if(tot<=0)return;
+  let t=from,done=0;
+  while(t<to&&done<tot){const nx=new Date(t);nx.setMinutes(60,0,0);const end=Math.min(to,nx.getTime()),s=Math.round((end-from)/1000)-done;if(s>0){addTimeAt(id,s,t,dev);done+=s}t=end}
 }
 function tick(){
-  if(liveHold)return; /* volviendo de segundo plano: primero se mira si otro dispositivo pausó (live.js) */
-  const now=Date.now();let d=Math.floor((now-last)/1000);if(d<1||!S.run)return;
+  if(liveHold||runHolding())return; /* volviendo de segundo plano o reabriendo: primero se mira si otro dispositivo pausó (live.js) */
+  let now=Date.now(),cap=false;
+  if(runCap&&now>=runCap){now=runCap;cap=true} /* cronómetro retomado tras cerrar la app: como mucho STUDY_TTL */
+  let d=Math.floor((now-last)/1000);
+  if(d<1||!S.run){if(cap&&S.run)capStop();return}
   if(liveGapWait(d))return;
-  last+=d*1000;
-  if(liveM)return liveTick(); /* espejo de otro dispositivo */
-  if(S.mode==='free'){S.cur+=d;S.curAt=now;addTime(S.run,d)}
+  const t0=last,gap=d,dev=gapDev||LIVE_DEV;last+=d*1000;gapDev=null;
+  if(liveM){gapToast=false;return liveTick()} /* espejo de otro dispositivo */
+  if(S.mode==='free'){S.cur+=d;S.curAt=last;credit(S.run,t0,last,dev)}
   else{
     /* Pomodoro: los segundos se reparten por fases. Si el navegador retrasó el tick (pestaña en segundo plano),
        solo cuenta como estudio lo que cabe en el Pomodoro; el resto pasa al descanso en vez de sumarse como estudio. */
-    let rang=false;
+    let rang=false,t=t0;
     while(d>0&&S.run){
       const u=Math.min(d,Math.max(S.rem,1));d-=u;S.rem-=u;
-      if(S.phase===0){S.cur+=u;S.curAt=now;addTime(S.run,u)}
+      if(S.phase===0){S.cur+=u;S.curAt=t+u*1000;credit(S.run,t,t+u*1000,dev)}
+      t+=u*1000;
       if(S.rem<=0){
         if(!rang){rang=true;bell(S.phase===0?'work':'rest')}
         if(S.phase===0){endSession('Pomodoro');S.phase=1;S.rem=POMO[1];toast('Pomodoro completado. Descansa '+S.pb+' minutos.');liveMark()}
@@ -226,6 +328,10 @@ function tick(){
       }
     }
   }
+  if(gapToast&&gap>=60)toast('Cronómetro recuperado: se han sumado '+hm(gap)+' de cuando la app estaba cerrada',6000);
+  gapToast=false;
+  if(cap&&S.run)return capStop();
+  runCap=0;
   paint();if(++tick5%30===0)sync();save();liveBeat();
 }
 /* Mientras corre el cronómetro: pantalla encendida (si el navegador lo permite) y título «🟢 Estudiando» sin mostrar horas. */
@@ -242,16 +348,17 @@ async function runFx(){
   if(!bad&&!!wl!==!!(S.run&&!document.hidden))runFx(); // el estado cambió mientras se pedía o soltaba el bloqueo
 }
 document.addEventListener('visibilitychange',runFx);
-function start(){if(!loop){last=Date.now();loop=setInterval(tick,300)}runFx()}
-function stop(){clearInterval(loop);loop=null;S.run=null;liveM=null;runFx()}
+function start(keep){if(!loop){if(!keep)last=Date.now();loop=setInterval(tick,300)}runFx()}
+function stop(){clearInterval(loop);loop=null;const own=!!S.run&&!liveM;S.run=null;liveM=null;runCap=0;gapDev=null;runHold=0;if(own)runClear();runFx()}
 function toggle(){
   if(S.run){stop();toast('Pausado')}
-  else{appOpenTime=Date.now();load2();S.run=S.sel;audioCtx();start()}
+  else{appOpenTime=Date.now();load2();S.run=S.sel;runClosed=0;audioCtx();start()}
   render();sync(true);save(true);liveMark();
 }
 /* Fusión del Quiz Diario: una respuesta (win/lose) gana a un rechazo; si hay dos respuestas distintas, se queda la de a. */
 const qzMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(k=>{const v=o[k],c=r[k];if(!c||(c==='rej'&&v!=='rej'))r[k]=v}));return r};
-function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r){const o=clean(r);S.tot=o.tot;S.ta=o.ta;S.hist=o.hist;S.sess=o.sess;S.wk=o.wk;S.ws={...S.ws,...o.ws};S.dq=qzMerge(S.dq,o.dq);S.adv=advMerge(S.adv,o.adv);S.cof=cofMerge(S.cof,o.cof)}}catch(e){}}
+/* Al empezar se junta lo que haya guardado otra pestaña (fusión: nunca se pisa lo que ya hay en memoria) */
+function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r)applyProg(mergeProg(S,clean(r)))}catch(e){}}
 function endSession(note){if(S.cur>=10){const at=S.curAt||Date.now();S.sess.unshift({s:S.run||S.sel,d:S.cur,at,n:note});S.sess=S.sess.slice(0,50);const w=wkRec(dk(wkStart(lnow(at))),true);if(!w.l||S.cur>w.l.d)w.l={d:S.cur,s:S.run||S.sel}}S.cur=0;S.curAt=0}
 function finish(){const had=S.cur;stop();endSession(S.mode==='pomo'?'Pomodoro':'Libre');if(had>=10)toast('Sesión guardada: '+hm(had));S.phase=0;S.rem=POMO[0];render();sync(true);save(true);liveMark()}
 /* Sonido de fin: un único AudioContext, «desbloqueado» con un toque del usuario (si se creara al terminar el tiempo, el navegador lo silenciaría).

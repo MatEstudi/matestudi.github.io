@@ -406,3 +406,72 @@ begin
     alter publication supabase_realtime add table public.live_timer;
   end if;
 end $$;
+
+-- 14. PROGRESO SIN PISADAS ENTRE DISPOSITIVOS (backend.js, pushProg / stashProg)
+--     ver   = versión de la fila: sube sola en cada escritura. Un dispositivo solo escribe si la versión no ha cambiado desde que leyó
+--             (si otro dispositivo escribió entre medias, vuelve a leer y fusionar en vez de pisarlo).
+--     stash = copia de lo último de cada dispositivo al cerrar la app ({dispositivo: datos}). No sustituye a data:
+--             la siguiente sincronización de cualquier dispositivo la junta con data y la vacía.
+--     Además, una versión antigua de la app (sin contadores por dispositivo, data sin "fmt") ya no puede sobrescribir datos nuevos:
+--     recibe un error y no se pierde nada (al recargar la página se actualiza).
+--     Se puede ejecutar varias veces sin problema.
+alter table public.progress add column if not exists ver bigint not null default 0;
+alter table public.progress add column if not exists stash jsonb not null default '{}'::jsonb;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'progress_stash_check' and conrelid = 'public.progress'::regclass) then
+    alter table public.progress add constraint progress_stash_check
+      check (jsonb_typeof(stash) = 'object' and octet_length(stash::text) < 300000);
+  end if;
+end $$;
+
+create or replace function public.progress_guard()
+returns trigger
+language plpgsql
+as $$
+declare
+  of text;
+  nf text;
+begin
+  if tg_op = 'INSERT' then
+    new.ver := 1;
+  else
+    new.ver := old.ver + 1;
+    if current_user in ('authenticated', 'anon') then
+      of := old.data ->> 'fmt';
+      nf := new.data ->> 'fmt';
+      if coalesce(of, '') ~ '^[0-9]{1,3}$' and of::int >= 2
+         and not (coalesce(nf, '') ~ '^[0-9]{1,3}$' and nf::int >= 2) then
+        raise exception 'outdated client: reload the app' using errcode = 'P0001';
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_progress_guard on public.progress;
+create trigger trg_progress_guard
+before insert or update on public.progress
+for each row execute function public.progress_guard();
+
+-- Copia de cierre: añade (o sustituye) la entrada de este dispositivo en stash, sin tocar data.
+create or replace function public.progress_stash(p_dev text, p_data jsonb)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if p_dev is null or p_dev !~ '^[A-Za-z0-9-]{1,40}$' then raise exception 'bad device'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or octet_length(p_data::text) > 60000 then raise exception 'bad data'; end if;
+  insert into public.progress as g (uid, stash)
+  values (auth.uid(), jsonb_build_object(p_dev, p_data))
+  on conflict (uid) do update
+    set stash = g.stash || jsonb_build_object(p_dev, p_data);
+end;
+$$;
+
+revoke all on function public.progress_stash(text, jsonb) from public, anon;
+grant execute on function public.progress_stash(text, jsonb) to authenticated;

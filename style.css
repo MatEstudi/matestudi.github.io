@@ -791,7 +791,7 @@ html.mini,html.mini body{background:transparent!important;min-height:0;height:10
 html.mini{padding:0!important;margin:0}
 html.mini body{padding:0!important}
 html.mini body::before,html.mini body::after{display:none}
-html.mini header,html.mini nav,html.mini #errb{display:none!important}
+html.mini header,html.mini nav,html.mini #errb,html.mini .cx-ov{display:none!important}
 html.mini .wrap{max-width:none;margin:0;padding:0;height:100%}
 html.mini .mini-only{display:grid;place-items:center;position:fixed;top:0;right:0;z-index:5;width:24px;height:24px;border-radius:8px;font-size:14px;color:var(--mut);background:transparent;transition:.15s}
 html.mini .mini-only:hover{color:var(--ink);background:rgba(255,255,255,.12)}
@@ -1070,7 +1070,7 @@ html[data-t=dark] .pdm .pd-floor{background:radial-gradient(ellipse at top,rgba(
 .chest.open .ch-body{animation:chBody .5s ease-out}@keyframes chBody{30%{transform:scale(1.06,.92)}}
 
 /* ventana */
-.cx-ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,8,30,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:cxF .35s ease both}
+.cx-ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;place-items:safe center;overflow-y:auto;overscroll-behavior:contain;padding:12px 0;box-sizing:border-box;background:rgba(10,8,30,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:cxF .35s ease both}
 @keyframes cxF{from{opacity:0}}
 .cx{position:relative;width:min(380px,92vw);min-height:540px;box-sizing:border-box;padding:26px 22px 22px;border-radius:28px;text-align:center;color:#fff;overflow:hidden;
  background:radial-gradient(120% 80% at 50% 0%,var(--h1),var(--h2) 60%,#0b0820);box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.12);animation:cxIn .55s cubic-bezier(.34,1.56,.64,1) both}

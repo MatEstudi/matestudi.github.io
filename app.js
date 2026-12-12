@@ -181,7 +181,7 @@ const wkStart=(d=lnow())=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.g
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 function wkRec(k,mk){
   S.wk=S.wk||{};let w=S.wk[k];
-  if(!w&&mk){w=S.wk[k]={h:Array(24).fill(0),f:0,p:0,l:null};const ks=Object.keys(S.wk).sort();while(ks.length>12)delete S.wk[ks.shift()]}
+  if(!w&&mk){w=S.wk[k]={h:Array(24).fill(0),f:0,p:0,l:null,d:{}};const ks=Object.keys(S.wk).sort();while(ks.length>12)delete S.wk[ks.shift()]}
   return w;
 }
 const EQ=[
@@ -544,13 +544,11 @@ function adjustToday(sid,min){
   const delta=min*60;
   const old=st[sid]||0;
   if(delta>old){toast(`No puedes restar más de ${hm(old)}`);return}
-  const nv=old-delta,now=Date.now();
-  st[sid]=nv;
-  /* q (viernes antes de las 14:00) es la parte del día que cuenta para la semana anterior: no puede superar lo que queda */
-  if(st.q&&st.q[sid]){st.q[sid]=Math.min(st.q[sid],nv);if(!st.q[sid])delete st.q[sid];if(!Object.keys(st.q).length)delete st.q}
-  st.t=IDS.reduce((a,i)=>a+(st[i]||0),0); /* solo asignaturas: q es un objeto y a un sello de tiempo */
-  S.tot[sid]=Math.max(0,(S.tot[sid]||0)-delta);
-  st.a=now;S.ta[sid]=now; /* sello: esta versión gana a la de la nube al sincronizar (ver mergeProg) */
+  /* La resta se apunta en el contador de restas de este dispositivo (r): al sincronizar solo se quitan estos minutos.
+     Antes esta versión del día entero ganaba a la de la nube y se perdía lo estudiado en otro dispositivo. q (viernes antes de las 14:00) se ajusta solo (deriveDay). */
+  const e=S.hist[tk],rr=e.r||(e.r={}),m=rr[LIVE_DEV]||(rr[LIVE_DEV]={});
+  m[sid]=(m[sid]||0)+delta;deriveDay(e);
+  S.tot[sid]=Math.max(0,(S.tot[sid]||0)-(old-(e[sid]||0)));
   save(true);render();sync(true);
   toast(`−${hm(delta)} en ${SUBJ[sid].n}`);
   openTodayAdjust();
@@ -590,7 +588,7 @@ function settings(){
     <div class="acts"><button class="ghost" id="cpw">Cambiar contraseña</button><button class="ghost" id="lo">Cerrar sesión</button></div>`
     :`<b>Sin cuenta</b><div class="hint" style="text-align:left;margin:2px 0 0">Crea una cuenta para guardar tu progreso y recuperarlo en cualquier dispositivo.</div>
     <div class="acts"><button class="mini" id="reg">Crear cuenta</button><button class="ghost" id="log">Entrar</button></div>`}</div>
-  ${S.nick?`<label for="pn">Nombre de usuario</label><input type="text" id="pn" value="${esc(S.nick)}" maxlength="20"><small class="sm" id="pn-hint">${acc?'Tu nombre en el ranking. Cambia cuando quieras (si está libre).':'Es tu nombre en el ranking.'}</small><button type="button" class="ghost sm" id="pn-save" style="margin-top:6px">Guardar nombre</button>`:`<div class="hint" style="text-align:left;margin-top:12px">Tu nombre en el ranking es tu nombre de usuario: crea una cuenta para aparecer en la comunidad.</div>`}
+  ${S.nick||acc?`<label for="pn">Nombre de usuario</label><input type="text" id="pn" value="${esc(S.nick)}" maxlength="20"${S.nick?'':' placeholder="Elige un nombre"'}><small class="sm" id="pn-hint"${S.nick?'':' style="color:#ef4444"'}>${!S.nick?'Tu nombre ya no está disponible: elige otro para volver a salir en el ranking. Tu progreso sigue guardándose en tu cuenta.':acc?'Tu nombre en el ranking. Cambia cuando quieras (si está libre).':'Es tu nombre en el ranking.'}</small><button type="button" class="ghost sm" id="pn-save" style="margin-top:6px">Guardar nombre</button>`:`<div class="hint" style="text-align:left;margin-top:12px">Tu nombre en el ranking es tu nombre de usuario: crea una cuenta para aparecer en la comunidad.</div>`}
   <label>Curso</label><div class="sjs">${Object.keys(GR).map(g=>`<button type="button" class="sj${crs.has(g)?' on':''}" data-cr="${g}" style="--c:var(--acc)">${GR[g].n}</button>`).join('')}</div>
   <label>Asignaturas</label><div class="subs">${Object.keys(GR).map(g=>`<div data-sgp="${g}"${crs.has(g)?'':' hidden'}><div class="sgh"><span>${GR[g].n}</span><button type="button" class="tgl" data-gt="${g}">Marcar todas</button></div><div class="sjs">${IDS.filter(i=>SUBJ[i].g===g).map(i=>`<button type="button" class="sj${subs.has(i)?' on':''}" data-sj="${i}" style="--c:${SUBJ[i].c}">${SUBJ[i].n}</button>`).join('')}</div></div>`).join('')}</div>
   <label>Color</label><div class="cols">${SPECTRUM.map(c=>`<button type="button" data-col="${c}" class="${c===S.color?'on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
@@ -633,7 +631,7 @@ function settings(){
     if(res==='error')return $('#pn-hint').textContent='Error comprobando nombre',$('#pn-hint').style.color='#ef4444';
     const old=S.nick;
     await releaseNick(old,raw);
-    S.nick=raw;
+    S.nick=raw;nickLost=false;lastPrSig='';lastProfSig='';
     await updateProfileNick(raw);
     save(true);render();sync(true);
     $('#pn-hint').textContent='Nombre guardado';$('#pn-hint').style.color='#22c55e';
@@ -744,4 +742,5 @@ setInterval(()=>document.querySelectorAll('.el[data-s]').forEach(e=>e.textConten
   d.addEventListener('pointerdown',e=>{down=e.target===d&&out(e)});
   d.addEventListener('click',e=>{if(down&&e.target===d&&out(e))d.close();down=false});
 })();
-load();render();initFb();initNotif();
+/* Arranque: primero se retoma el cronómetro si la app se cerró con él en marcha (core.js, runRestore), luego se conecta con la nube */
+load();render();runRestore().catch(e=>console.warn('Cronómetro:',e)).finally(()=>{render();initFb()});initNotif();

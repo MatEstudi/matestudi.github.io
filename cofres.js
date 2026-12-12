@@ -181,7 +181,11 @@ function cofEquip(r){
   toast(r.type==='hat'?`🎩 Te has puesto: ${r.name}`:`🖼️ Tarjeta cambiada: ${r.name}`);
 }
 let cofPeek=false;
+let cofMiniTold=false;
 async function cofShowNext(){
+  /* En la vista mini (panel del notch, ?view=mini) la ventana del cofre no cabe y no se podía cerrar ni pulsar «Reclamar»:
+     ahí no se enseña. El cofre sigue esperando y sale al abrir MatEstudi completo (botón ⤢). */
+  if(document.documentElement.classList.contains('mini')){if(S.cof&&S.cof.q.length&&!cofMiniTold){cofMiniTold=true;toast('🎁 Tienes un cofre esperando: ábrelo en MatEstudi completo (⤢)',5000)}return}
   if(cofPeek||Date.now()<cofHold||!S.cof||!S.cof.q.length||document.querySelector('.cx-ov')||($('#dlg')&&$('#dlg').open))return;
   const c=S.cof.q[0],daily=c.id[0]==='d';
   /* ¿ya se abrió en otro dispositivo? entonces no se vuelve a enseñar */

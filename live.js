@@ -10,22 +10,26 @@
 /* Con la pantalla apagada el móvil deja de dar señal, pero su cronómetro sigue contando (al encenderlo suma todo el rato).
    Los demás dispositivos y la comunidad hacen lo mismo: lo dan por «estudiando» hasta 6 h sin señal; pasado eso se considera abandonado. */
 const STUDY_TTL=6*3600,LIVE_STALE=STUDY_TTL;
-let liveFirst=true,liveFetchedAt=0,liveAct=0,liveOff=0,liveSentAt=0,liveCh=null,liveNoSql=false,liveHold=false,liveFetching=null;
-const LIVE_DEV=(()=>{try{let d=sessionStorage.getItem('ms_dev');if(!d){d=Math.random().toString(36).slice(2,12)+Date.now().toString(36);sessionStorage.setItem('ms_dev',d)}return d}
-  catch(e){return Math.random().toString(36).slice(2,12)}})(); /* uno por pestaña: dos pestañas del mismo navegador son dos dispositivos */
+let liveFirst=true,liveFetchedAt=0,liveAct=0,liveOff=0,liveSentAt=0,liveCh=null,liveNoSql=false,liveHold=false,liveFetching=null,runRestored=null;
+/* Identificador de esta pestaña: uno por pestaña (dos pestañas del mismo navegador son dos dispositivos) y se mantiene al recargar.
+   También es la clave de su contador de tiempo (core.js): empieza por «2-» para que los espejos sepan que manda su propio contador en ds. */
+const liveRandDev=()=>{let r='';try{const a=new Uint8Array(9);crypto.getRandomValues(a);r=[...a].map(x=>(x%36).toString(36)).join('')}catch(e){r=Math.random().toString(36).slice(2,11)}return '2-'+r+Date.now().toString(36).slice(-3)};
+let LIVE_DEV=(()=>{try{let d=sessionStorage.getItem('ms_dev2');if(!d||!/^2-[a-z0-9]{6,20}$/.test(d)){d=liveRandDev();sessionStorage.setItem('ms_dev2',d)}return d}catch(e){return liveRandDev()}})();
+function liveNewDev(){LIVE_DEV=liveRandDev();try{sessionStorage.setItem('ms_dev2',LIVE_DEV)}catch(e){}}
 const liveOn=()=>!liveNoSql&&fb.ok&&fb.acct&&!!sb&&!!fb.uid;
 const liveGone=e=>e&&['PGRST202','PGRST205','42P01','42883'].includes(e.code); /* aún no se ha ejecutado la sección 13 del SQL */
 function liveFail(e){
-  if(liveGone(e)){liveNoSql=true;console.warn('Cronómetro en vivo desactivado: falta live_timer / live_put en Supabase (ejecuta supabase/schema.sql).');return}
+  if(liveGone(e)){liveNoSql=true;runHold=0;console.warn('Cronómetro en vivo desactivado: falta live_timer / live_put en Supabase (ejecuta supabase/schema.sql).');return}
   console.warn('Cronómetro en vivo:',e&&(e.message||e));
 }
 const liveNow=()=>Date.now()+liveOff;
 /* Asignatura que se publica como «Estudiando…» en la comunidad: si este dispositivo es espejo y el dueño lleva rato sin dar señal, no se publica */
 const liveActive=()=>!S.run||(liveM&&liveNow()-liveM.at>LIVE_STALE*1000)?null:SUBJ[S.run].n;
 function liveParams(){
-  const run=S.run&&!liveM?S.run:null,k=dk();
+  const run=S.run&&!liveM?S.run:null,k=dk(),e=S.hist[k],own=e&&e.d&&e.d[LIVE_DEV];
+  /* ds = lo que lleva HOY el contador propio de este dispositivo en esa asignatura (no el total del día: así el espejo no cuenta dos veces lo de otros) */
   return {p_dev:LIVE_DEV,p_act:liveAct,p_run:run,p_sel:S.sel,p_mode:S.mode,p_cur:num(S.cur,86400),p_phase:S.phase?1:0,p_rem:num(S.rem,86400),
-    p_day:k,p_ds:run?num((S.hist[k]||{})[run],86400):0};
+    p_day:k,p_ds:run?num(own&&own[run],86400):0};
 }
 /* Nueva acción local (empezar, pausar, terminar, cambiar de asignatura o de modo): se publica para los demás dispositivos */
 function liveMark(){
@@ -69,13 +73,20 @@ async function liveFetch(){
       liveClock(data,t0);
       const r=data&&data.row;
       const first=liveFirst;liveFirst=false;
-      if(first&&S.run&&!liveM)liveMark(); /* pulsaste Empezar antes de conectar con la nube: esa acción es la más nueva */
+      if(first&&runRestored){ /* cronómetro retomado al reabrir la app (core.js, runRestore) */
+        const rr=runRestored;runRestored=null;
+        if(r&&+r.act>rr.act){ /* mientras estaba cerrada, otro dispositivo lo pausó o lo siguió: manda eso y el hueco no se suma aquí */
+          gapDev=null;runCap=0;gapToast=false;if(S.run&&!liveM){stop();S.cur=0}
+          liveApply(r);if(!r.run)toast('Mientras la app estaba cerrada, el cronómetro se pausó en otro dispositivo',5000)}
+        else if(S.run&&!liveM)liveMark(); /* sigue siendo tuyo: se publica que continúa (con el identificador de esta pestaña) */
+      }
+      else if(first&&S.run&&!liveM)liveMark(); /* pulsaste Empezar antes de conectar con la nube: esa acción es la más nueva */
       else if(r&&first&&r.run&&r.dev===LIVE_DEV&&!S.run)liveMark(); /* esta pestaña lo llevaba y se recargó sin poder avisar: se publica la pausa */
       else if(r&&first&&!S.run&&!liveM&&!r.run&&S.cur>0&&S.curAt&&S.curAt+liveOff>(Date.parse(r.at)||0)&&+r.act>=liveAct)liveMark(); /* lo de este dispositivo es más nuevo */
       else if(r)liveApply(r);
       else if(S.cur>0||S.run)liveMark(); /* primera vez: se sube el estado de este dispositivo */
     }catch(e){liveFail(e)}
-    finally{liveFetching=null;liveFetchedAt=Math.max(liveFetchedAt,t0)}
+    finally{liveFetching=null;liveFetchedAt=Math.max(liveFetchedAt,t0);runHold=0}
   })();
   return liveFetching;
 }
@@ -92,7 +103,9 @@ function liveApply(raw){
   liveAct=r.act;
   if(r.run){
     const wasMirror=!!liveM,wasOwner=!!S.run&&!liveM;
-    if(wasOwner){clearInterval(loop);loop=null} /* otro dispositivo ha tomado el cronómetro */
+    if(wasOwner){ /* otro dispositivo ha tomado el cronómetro: la sesión que llevaba este se guarda (antes se perdía de «Sesiones recientes») */
+      clearInterval(loop);loop=null;runClear();runCap=0;gapDev=null;
+      if(S.cur>=10&&!(S.mode==='pomo'&&S.phase===1))endSession(S.mode==='pomo'?'Pomodoro':'Libre')}
     liveM=r;S.run=r.run;S.sel=r.run;S.mode=r.mode;
     liveTick(true);start();
     if(!wasMirror){render();toast(wasOwner?'El cronómetro sigue en otro dispositivo':'Sesión en curso en otro dispositivo')}
@@ -114,8 +127,11 @@ function liveTick(quiet){
   if(m.mode==='pomo'){if(m.phase===0){const u=Math.min(el,m.rem);cur+=u;rem=m.rem-u}else rem=Math.max(0,m.rem-el)}
   else cur+=el;
   S.cur=Math.min(cur,86400);S.curAt=now;S.rem=rem;S.phase=m.phase;
-  /* tiempo de hoy: se sube hasta lo que lleva el dueño (sin sumarlo dos veces) */
-  if(m.day===dk()){const e=S.hist[m.day],have=(e&&e[m.run])||0,target=m.ds+(S.cur-m.cur);if(target>have)addTime(m.run,target-have)}
+  /* tiempo de hoy: el espejo copia el contador del dueño (en la clave del dueño), así al fusionar no se cuenta dos veces.
+     Un dueño con la versión antigua (sin «2-») manda otra cosa en ds: entonces solo se muestra, sin guardar. */
+  if(m.day===dk()&&/^2-/.test(m.dev)){const e=S.hist[m.day],have=(e&&e.d&&e.d[m.dev]&&e.d[m.dev][m.run])||0,target=m.ds+(S.cur-m.cur);
+    if(target>have){const s=target-have,now=Date.now(),d0=lnow(now);d0.setHours(0,0,0,0);const from=Math.max(now-s*1000,d0.getTime()+DAY_OFF);
+      credit(m.run,from,now,m.dev);const rest=s-Math.round((now-from)/1000);if(rest>0)addTimeAt(m.run,rest,from,m.dev)}}
   if(quiet)return;
   paint();if(++tick5%30===0)sync();save();
 }
@@ -138,6 +154,7 @@ setInterval(()=>{if(!document.hidden)liveFetch()},60e3);
 addEventListener('pagehide',e=>{
   if(e.persisted||freeze||!liveOn()||!S.run||liveM||!fb.token)return;
   liveAct=Math.max(liveAct+1,Math.floor(liveNow()));
+  runPut(); /* el registro local apunta esta pausa: si es una recarga, al volver se reconoce como propia y se sigue (core.js) */
   const p={...liveParams(),p_run:null,p_act:liveAct};
   try{fetch(`${window.SUPABASE_URL}/rest/v1/rpc/live_put`,{method:'POST',keepalive:true,
     headers:{apikey:window.SUPABASE_ANON_KEY,Authorization:'Bearer '+fb.token,'Content-Type':'application/json'},body:JSON.stringify(p)})}catch(x){}
