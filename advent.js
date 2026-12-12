@@ -44,7 +44,7 @@ const advMn=i=>(ADV_RETOS[i-1]&&ADV_RETOS[i-1].mn)||ADV_XMN[i]||0;
 const advStored=()=>{const o=[];Object.keys(S.adv||{}).forEach(y=>{const v=S.adv[y]||{};Object.keys(v.a||{}).forEach(d=>{if(!v.a[d]&&advMn(+d))o.push({y,d:+d,mn:advMn(+d)})})});return o.sort((p,q)=>p.d-q.d)};
 /* Activa un reductor guardado para HOY (solo si hoy aún no tienes la racha) */
 function advUse(y,d){
-  const r=advRec(y);if(r.a[d]!==''||!advMn(d)||advStrOn()||advMin(dk())>=60)return false; /* máx. −60 min por día (límite de advMClean) */
+  const r=advRec(y);if(r.a[d]!==''||!advMn(d)||advStrOn()||advMin(dk())+rwMin(dk())>=60)return false; /* máx. −60 min por día (límite de advMClean) */
   const k=dk();r.a[d]=k;r.m[k]=(r.m[k]||0)+advMn(d);return true;
 }
 /* Punto rojo en el botón 📅 de la cabecera */

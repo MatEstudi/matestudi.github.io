@@ -15,9 +15,9 @@ function paint(){
   $('#v-week').textContent=hm(st.week);$('#wbar').style.width=pw+'%';$('#wtxt').textContent=`${Math.round(pw)}% de ${S.goalW} h`;$('#wbar').dataset.val=hm(st.week);$('#wbar').dataset.pct=Math.round(pw);
   const sk=streakCur();
   $('#v-streak').textContent=dias(sk.n);$('#stk-ico').classList.toggle('off',!sk.n);
-  $('#stk-card').style.cssText=fireVar(sk.n);
+  $('#stk-card').style.cssText=fireVar(sk.n);$('#stk-card').classList.toggle('rwdot',rwPending()>0); /* punto: hay recompensas de racha por reclamar */
   {const ql=qual(st.todayKey);$('#stk-note').textContent=st.today>=ql?'':`Faltan ${Math.ceil((ql-st.today)/60)} min`}
-  const ck=$('#stk-chk');if(ck){const mo=monday(),tk=dk(),hh=[...Array(7)].map((_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const ok=day(dk(d))>=qual(dk(d));return `<span class="${ok?'ok':''}${dk(d)===tk?' hoy':''}" title="${ok?'Racha cumplida':'Sin racha'}"><i>${ok?'✓':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');if(ck._h!==hh){ck._h=hh;ck.innerHTML=hh}}
+  const ck=$('#stk-chk');if(ck){const mo=monday(),tk=dk(),hh=[...Array(7)].map((_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const k=dk(d),ok=day(k)>=qual(k),no=!ok&&k<tk; /* ✕ = día ya terminado sin llegar al mínimo (hoy aún se puede) */return `<span class="${ok?'ok':no?'no':''}${k===tk?' hoy':''}" title="${ok?'Racha cumplida':no?'Día no completado':'Sin racha'}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');if(ck._h!==hh){ck._h=hh;ck.innerHTML=hh}}
   if((S.view==='group'||S.view==='stats')&&tick5%10===0&&document.activeElement.tagName!=='INPUT')softRender();
 }
 const ringFrac=()=>S.mode==='free'?(S.cur%3600)/3600:1-S.rem/POMO[S.phase];
@@ -81,9 +81,9 @@ function extraStats(st,tot){
 const sNow=()=>Date.now()+off;
 const ago=t=>{if(!t)return 'hace tiempo';const x=Math.max(0,(sNow()-t)/1000);if(x<60)return 'hace un momento';if(x<3600)return 'hace '+Math.floor(x/60)+' min';if(x<86400)return 'hace '+Math.floor(x/3600)+' h';return 'hace '+Math.floor(x/86400)+' d'};
 function friend(m){
-  const st=m.act?`<small class="live">Estudiando ${esc(m.act)}</small>`:m.on?'<small class="live">En línea</small>':`<small>Última conexión ${ago(m.seen)}</small>`;
+  const st=m.act?`<small class="live">Estudiando ${esc(m.act)}</small>${tagHtml(m)}`:m.on?'<small class="live">En línea</small>':`<small>Última conexión ${ago(m.seen)}</small>`;
   const sk=m.streak?`<span class="stk" title="Racha: ${dias(m.streak)} seguidos (mín. 1 h al día)">${FL}${m.streak}</span>`:'';
-  return `<div class="card fc ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)}"${pbgA(m)} style="${fireVar(m.streak)}">${fireBg(m.streak)}${irrFx(m)}<div class="m0"><div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div>
+  return `<div class="card fc ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)}"${pbgA(m)} style="${fireVar(m.streak)}">${natCard(m)?fireBg(m.streak):''}${irrFx(m)}<div class="m0"><div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div>
   <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b>${st}</div>${sk}${m.act&&m.since?`<div class="el" data-s="${m.since}" title="Tiempo en esta sesión">${clock((sNow()-m.since)/1000)}</div>`:''}</div>
   <div class="fs"><div><b>${hm(m.daily)}</b><span>Hoy</span></div><div><b>${hm(m.weekly)}</b><span>Semana</span></div><div><b>${hm(m.total)}</b><span>Total</span></div></div></div>`;
 }
@@ -146,6 +146,8 @@ const irrFx=m=>{const c=rcCls(m);
   if(c.includes(' rc5 '))return '<div class="cxfx" aria-hidden="true"><s class="o1"></s><s class="o2"></s><b style="--x:10%;--d:0s">i</b><b style="--x:26%;--d:2.3s">√−1</b><b style="--x:40%;--d:4.6s">a+bi</b><b style="--x:76%;--d:1.2s">e<sup>iπ</sup></b><b style="--x:90%;--d:3.5s">|z|</b><b style="--x:18%;--d:5.8s">ℂ</b><i style="--x:12%;--y:24%;--d:0s"></i><i style="--x:46%;--y:80%;--d:.8s"></i><i style="--x:84%;--y:18%;--d:1.6s"></i><i style="--x:70%;--y:84%;--d:2.4s"></i></div>';
   return ''};
 /* Solo una tarjeta de perfil equipada: si llevas un fondo (cofres, adviento…), la tarjeta de rango y sus efectos (π, e, √2, destellos, borde) no se ven */
+/* ¿La tarjeta se ve con el banner de Naturales? (sin fondo equipado y rango 0, o tarjetas ocultas): solo entonces lleva el fuego de fondo de la racha */
+const natCard=m=>S.hr||(!(m.me?bgOf():m.bg)&&eqRank(m.total,m.me?S.eq:m.eq)===0);
 const rcCls=m=>{const r=S.hr?0:eqRank(m.total,m.me?S.eq:m.eq),i=(m.me?bgOf():m.bg)?0:r; /* con el interruptor de tarjetas apagado no se ven las de nadie (ni las tuyas ni las de los demás); equipar Naturales solo cambia la tuya */
   /* rc*: fondo de la tarjeta (un fondo equipado lo sustituye). rf*: efecto del logo de rango, que sigue al rango aunque lleves fondo */
   return ' rc rc'+i+(i?' rcx':'')+' rf rf'+r+(r?' rfx':'')};
@@ -165,11 +167,11 @@ const RKDECO=['',
   `<svg class="dc" viewBox="0 0 250 250" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M10 125H240M125 10V240" stroke-opacity=".5" stroke-width="1.5"/><path d="M233 119l7 6-7 6M119 17l6-7 6 7" stroke-opacity=".6" stroke-width="1.5"/><circle cx="125" cy="125" r="82" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 5"/></g><g fill="#fff" fill-opacity=".85" style="font:italic 600 13px var(--f1)"><text x="226" y="114">Re</text><text x="133" y="22">Im</text></g><g class="orb"><path d="M125 125H207" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="207" cy="125" r="9" fill="#fff" fill-opacity=".25"/><circle cx="207" cy="125" r="5" fill="#fff"/></g></svg>`];
 let rkOpen=false;
 function rankCard(){
-  const tot=stats().total,ri=rankOf(tot),r=RANKS[ri],nx=RANKS[ri+1],bq=bgOf(),vi=bq?0:eqRank(tot,S.eq); /* vi: tarjeta de rango equipada · con un fondo equipado se ve el fondo */
+  const tot=stats().total,ri=rankOf(tot),r=RANKS[ri],nx=RANKS[ri+1],vi=ri; /* en Estadísticas la tarjeta lleva siempre el fondo de tu rango (no la tarjeta ni el banner equipados) */
   const pr=nx?Math.min(100,(tot-r.h*3600)/((nx.h-r.h)*3600)*100):100;
-  return `<div class="card rk k${vi} bg${vi}" data-s="${r.s}" data-rk="1"${bq?bgA(bq):''}>${RKDECO[vi]}<small class="k">Tu rango</small><div class="sym">${r.s}</div><div class="big">${r.n}</div><div class="cap">${r.d}</div>
+  return `<div class="card rk k${vi} bg${vi}" data-s="${r.s}" data-rk="1">${RKDECO[vi]}<small class="k">Tu rango</small><div class="sym">${r.s}</div><div class="big">${r.n}</div><div class="cap">${r.d}</div>
     <div class="rkp"><i style="width:${pr}%"></i></div>
-    <div class="cap" style="margin-top:8px">${nx?`${hm(tot)} de ${nx.h} h · te faltan ${hm(nx.h*3600-tot)} para ${nx.s} ${nx.n}`:`${hm(tot)} estudiadas · has llegado al rango máximo`}</div><div class="cap" style="margin-top:6px;opacity:.75">${rkOpen?'▴ Ocultar rangos':'▾ Ver todos los rangos'}</div></div>`;
+    <div class="cap" style="margin-top:8px">${nx?`${hm(tot)} de ${nx.h} h · te faltan ${hm(nx.h*3600-tot)} para <span class="rkms">${nx.s}</span> ${nx.n}`:`${hm(tot)} estudiadas · has llegado al rango máximo`}</div><div class="cap" style="margin-top:6px;opacity:.75">${rkOpen?'▴ Ocultar rangos':'▾ Ver todos los rangos'}</div></div>`;
 }
 function ranksList(){
   const ri=rankOf(stats().total);
@@ -392,8 +394,8 @@ function commView(ms){
   <div class="cmbar ${st}"><div class="cmfill" style="width:${pct.toFixed(1)}%">${segs}</div>${pct>0?`<svg class="fl cmhead" style="left:${Math.min(97,Math.max(3,pct)).toFixed(1)}%" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg>`:''}</div>
   <div class="cmmsg ${st}">${msg}</div></div>`;
   const risk=!done&&cs.n>0&&late,mo=monday(),nTxt=cs.n>=CG_LOOK?CG_LOOK+'+':cs.n;
-  const chk=[...Array(7)].map((_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const k=dk(d),fut=k>k0,ok=!fut&&cs.ok(k);
-    return `<span class="${ok?'ok':''}${k===k0?' hoy':''}${fut?' fut':''}" title="${fut?'Objetivo: '+cgGoal(k)+' h':ok?'Objetivo cumplido':'Objetivo sin cumplir'}"><i>${ok?'✓':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');
+  const chk=[...Array(7)].map((_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const k=dk(d),fut=k>k0,ok=!fut&&cs.ok(k),no=!ok&&k<k0;
+    return `<span class="${ok?'ok':no?'no':''}${k===k0?' hoy':''}${fut?' fut':''}" title="${fut?'Objetivo: '+cgGoal(k)+' h':ok?'Objetivo cumplido':no?'Objetivo no cumplido':'Objetivo sin cumplir'}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');
   h+=`<div class="card fire cm${cs.n?' lit':''}${cs.n>=7?' hot':''}${risk?' risk':''}" style="--fo:${cs.n?.18:.08}"><svg class="bgf" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg>
   <div class="cmbig"><svg class="fl${cs.n?'':' off'}" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg><span>${nTxt}</span><small>${cs.n===1?'día':'días'} de racha comunitaria</small></div>
   <div class="cmsub${risk?' warn':''}">${done?'Hoy ya suma a la racha.':risk?'⚠️ Se rompe si no llegáis hoy.':'Llegad al objetivo hoy para '+(cs.n?'mantenerla':'empezarla')+'.'}</div>
@@ -440,9 +442,9 @@ function globView(all){
    Al abrirlo se compara con el orden que viste la última vez (localStorage, por grupo y periodo): si alguien ha
    adelantado a alguien, primero se pinta el orden viejo y luego cada persona se desliza a su sitio nuevo. */
 const RK_D=1300;let rkT0=0,rkA=null;
-const rkRow=(m,i)=>`<div class="m ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)}" data-id="${esc(m.id)}"${pbgA(m)} style="${fireVar(m.streak)}">${fireBg(m.streak)}${irrFx(m)}<div class="pos">${i+1}</div>
+const rkRow=(m,i)=>`<div class="m ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)}" data-id="${esc(m.id)}"${pbgA(m)} style="${fireVar(m.streak)}">${natCard(m)?fireBg(m.streak):''}${irrFx(m)}<div class="pos">${i+1}</div>
   <div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div>
-  <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b><small class="${m.act?'live':''}">${m.act?'Estudiando '+esc(m.act):m.on?'En línea':'Visto '+ago(m.seen)}</small></div><div class="t">${hm(m[S.rank])}</div></div>`;
+  <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b>${m.act?`<small class="live">Estudiando ${esc(m.act)}</small>${tagHtml(m)}`:`<small>${m.on?'En línea':'Visto '+ago(m.seen)}</small>`}</div><div class="t">${hm(m[S.rank])}</div></div>`;
 const PD_CROWN='<span class="pd-crown" aria-hidden="true"><svg viewBox="0 0 32 22"><path d="M3 19 1 5l8 6 7-10 7 10 8-6-2 14z" fill="url(#pdmG)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="12" r="2.2" fill="#fff7d6"/><circle cx="8.5" cy="14" r="1.4" fill="#fff7d6"/><circle cx="23.5" cy="14" r="1.4" fill="#fff7d6"/></svg></span>';
 const pdCol=(m,p)=>m?`<div class="pd-pc p${p}"><div class="pd-who" data-id="${esc(m.id)}"><div class="pd-ring">${p===1?PD_CROWN:''}<div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div><span class="pd-mdl">${p}</span></div><b class="pd-nm">${esc(m.nick)}${rkT(m.total)}</b>${m.me?'<span class="pd-me">Tú</span>':''}<span class="pd-tm">${hm(m[S.rank])}</span></div><div class="pd-stw">${rkChest(p)}<div class="pd-st"><span class="pd-num">${p}</span></div></div></div>`
   :`<div class="pd-pc p${p} pd-empty"><div class="pd-who"><div class="pd-ring"><div class="av pd-ghost">?</div></div><span class="pd-tm">Libre</span></div><div class="pd-stw">${rkChest(p)}<div class="pd-st"><span class="pd-num">${p}</span></div></div></div>`;
@@ -572,7 +574,8 @@ function cosSection(eq,hat,bg,hr,hh){
   return `${head('r','Tarjetas de perfil',ownR.length+ownB.length,rOn,'ocultas para todos')}
   ${cosOpen.r?`<div class="cosl">${ownR.map(({x,i})=>`<button type="button" class="cosr${i===cur&&bc===''?' cu':''}" data-eq="${i}" aria-pressed="${i===cur&&bc===''}"><div class="rkb bg${i}">${x.s}</div><div class="n"><b>${x.n}</b><small>${i===cur&&bc===''?'Equipada':'Toca para equipar'}</small></div><span class="rks">${i===cur&&bc===''?'✓':''}</span></button>`).join('')}${ownB.map(b=>`<button type="button" class="cosr${b.id===bc?' cu':''}" data-bg-eq="${b.id}" aria-pressed="${b.id===bc}"><div class="bgth"${bgA(b.id)}></div><div class="n"><b>${b.n}</b><small>${b.id===bc?'Equipado':'Toca para equipar'}</small></div><span class="rks">${b.id===bc?'✓':''}</span></button>`).join('')}</div>`:''}
   <div style="margin-top:14px"></div>${head('h','Sombreros',ownH.length,hOn,'ocultos para todos')}
-  ${cosOpen.h?`<div class="cosl"><button type="button" class="cosr${hc===''?' cu':''}" data-hat-eq="none" aria-pressed="${hc===''}"><div class="av cosav" style="background:${S.color}">${nm}</div><div class="n"><b>Sin sombrero</b><small>${hc===''?'Equipado':'Toca para equipar'}</small></div><span class="rks">${hc===''?'✓':''}</span></button>${ownH.length?ownH.map(h=>`<button type="button" class="cosr${h.id===hc?' cu':''}" data-hat-eq="${h.id}" aria-pressed="${h.id===hc}"><div class="av cosav" data-hat="${h.id}" style="background:${S.color}">${nm}</div><div class="n"><b>${h.n}</b><small>${h.id===hc?'Equipado':'Toca para equipar'}</small></div><span class="rks">${h.id===hc?'✓':''}</span></button>`).join(''):none('Aún no tienes ningún sombrero.')}</div>`:''}`;
+  ${cosOpen.h?`<div class="cosl"><button type="button" class="cosr${hc===''?' cu':''}" data-hat-eq="none" aria-pressed="${hc===''}"><div class="av cosav" style="background:${S.color}">${nm}</div><div class="n"><b>Sin sombrero</b><small>${hc===''?'Equipado':'Toca para equipar'}</small></div><span class="rks">${hc===''?'✓':''}</span></button>${ownH.length?ownH.map(h=>`<button type="button" class="cosr${h.id===hc?' cu':''}" data-hat-eq="${h.id}" aria-pressed="${h.id===hc}"><div class="av cosav" data-hat="${h.id}" style="background:${S.color}">${nm}</div><div class="n"><b>${h.n}</b><small>${h.id===hc?'Equipado':'Toca para equipar'}</small></div><span class="rks">${h.id===hc?'✓':''}</span></button>`).join(''):none('Aún no tienes ningún sombrero.')}</div>`:''}
+  <div style="margin-top:14px"></div><button type="button" class="tgset" data-tag-edit="1">${tagChip().replace('class="xtag"','class="xtag xsm"')}<span><b>Etiqueta exclusiva</b><small>${tagOwned()?(S.tgh?'Oculta · toca para cambiarlo':'Sale mientras estudias · toca para cambiarlo'):'🔒 Se consigue con 30 días de racha'}</small></span><i>›</i></button>`;
 }
 function settings(){
   const d=$('#dlg'),acc=fb.acct;
@@ -600,11 +603,12 @@ function settings(){
   d.open||d.showModal();
   let col=S.color,po=S.pomo,eq=S.eq,hat=S.hat,bg=S.bg,hr=!!S.hr,hh=!!S.hh;const pv={r:null,h:null,b:null}; /* pv: lo que tenías equipado antes de desactivar, para recuperarlo al volver a activar */
   /* Los cosméticos se guardan al instante al equiparlos (antes solo con «Guardar»: si cerrabas el diálogo de otra forma, volvía el anterior) */
-  const cosNow=()=>{S.eq=eq;S.hr=hr;S.hh=hh;S.hat=hat;S.bg=bg;save(true);render();sync(true)};
+  const cosNow=()=>{S.eq=eq;S.hr=hr;S.hh=hh;S.hat=hat;S.bg=bg;S.cosAt=Date.now();save(true);render();sync(true)};
   const sync2=()=>d.querySelectorAll('[data-sj]').forEach(b=>b.classList.toggle('on',subs.has(b.dataset.sj)));
   d.onclick=e=>{
     const tg=e.target.closest('[data-tg]');if(tg){
       po=!po;tg.classList.toggle('on',po);tg.setAttribute('aria-checked',po);$('#pms').hidden=!po;return}
+    if(e.target.closest('[data-tag-edit]'))return tagDlg();
     const cf=e.target.closest('[data-cos-fold]');if(cf){cosOpen[cf.dataset.cosFold]=!cosOpen[cf.dataset.cosFold];d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
     const co=e.target.closest('[data-cos-on]');if(co){const k=co.dataset.cosOn;if(k==='r')hr=!hr;else if(k==='h')hh=!hh;else{if(bg!==''){pv.b=bg;bg=''}else bg=pv.b}cosNow();d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
     const q=e.target.closest('[data-eq]');if(q&&!q.disabled){eq=q.dataset.eq==='auto'?null:+q.dataset.eq;bg='';cosNow();d.querySelector('.cosw').innerHTML=cosSection(eq,hat,bg,hr,hh);return}
@@ -637,10 +641,10 @@ function settings(){
     $('#pn-hint').textContent='Nombre guardado';$('#pn-hint').style.color='#22c55e';
     setTimeout(()=>{$('#pn-hint').textContent=fb.acct?'Tu nombre en el ranking. Cambia cuando quieras (si está libre).':'Es tu nombre en el ranking.';$('#pn-hint').style.color=''},2000);
   };
-  $('#ok').onclick=()=>{const np=Math.min(180,Math.max(1,num($('#pw').value)||50)),nb=Math.min(60,Math.max(1,num($('#pb').value)||10)),chg=np!==S.pw||nb!==S.pb;S.eq=eq;S.hr=hr;S.hh=hh;S.hat=hat;S.bg=bg;S.pomo=po;S.pw=np;S.pb=nb;applyPomo();
+  $('#ok').onclick=()=>{const cs0=cosSig(),np=Math.min(180,Math.max(1,num($('#pw').value)||50)),nb=Math.min(60,Math.max(1,num($('#pb').value)||10)),chg=np!==S.pw||nb!==S.pb;S.eq=eq;S.hr=hr;S.hh=hh;S.hat=hat;S.bg=bg;S.pomo=po;S.pw=np;S.pb=nb;applyPomo();
     if(S.mode==='pomo'&&(!po||chg)){finish();if(!po)S.mode='free'}else if(S.mode!=='pomo'){S.phase=0;S.rem=POMO[0]}
     S.crs=Object.keys(GR).filter(g=>crs.has(g));S.subs=IDS.filter(i=>subs.has(i)&&crs.has(SUBJ[i].g));if(!S.subs.length)S.subs=IDS.filter(i=>crs.has(SUBJ[i].g)); /* nunca sin asignaturas */
-    if(!S.subs.includes(S.sel)&&S.sel!=='otros'&&!S.run)S.sel=S.subs[0];if(!userGroups().includes(S.cg))S.cg='';S.color=col;S.goalD=Math.min(24,num($('#gd').value)||3);S.goalW=Math.min(168,num($('#gw').value)||15);save(true);d.close();render();sync(true);toast('Guardado')};
+    if(!S.subs.includes(S.sel)&&S.sel!=='otros'&&!S.run)S.sel=S.subs[0];if(!userGroups().includes(S.cg))S.cg='';S.color=col;if(cosSig()!==cs0)S.cosAt=Date.now();S.goalD=Math.min(24,num($('#gd').value)||3);S.goalW=Math.min(168,num($('#gw').value)||15);save(true);d.close();render();sync(true);toast('Guardado')};
 }
 
 /* ---------- Eventos ---------- */
@@ -662,7 +666,7 @@ document.addEventListener('click',e=>{
   if((x=q('[data-rank]')))return S.rank=x.dataset.rank,render();
   if(q('[data-reg]'))return authDlg('reg');
   if(q('[data-open]')||q('#me'))return settings();
-  if(q('[data-stk]'))return qzIntro();
+  if(q('[data-stk]'))return stkMenu(); /* Quiz Diario o Recompensas de racha (racha.js) */
   if(q('#today-card'))return openTodayAdjust();
 });
 let statTip=null;

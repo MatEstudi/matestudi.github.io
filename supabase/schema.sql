@@ -475,3 +475,21 @@ $$;
 
 revoke all on function public.progress_stash(text, jsonb) from public, anon;
 grant execute on function public.progress_stash(text, jsonb) to authenticated;
+
+-- 15. RECOMPENSAS DE RACHA (racha.js)
+--     Se reclaman en chest_claims con per = 'r:<inicio de la racha>:<día>' (una vez por racha y día, aunque tengas varios dispositivos).
+--     chest = cofre que salió ('d1'…'s3') o 'r0' si fue un reductor de racha. Se puede ejecutar varias veces sin problema.
+alter table public.chest_claims drop constraint if exists chest_claims_per_check;
+alter table public.chest_claims add constraint chest_claims_per_check
+  check (per ~ '^([dw]:\d{4}-\d{2}-\d{2}|r:\d{4}-\d{2}-\d{2}:\d{1,4})$');
+alter table public.chest_claims drop constraint if exists chest_claims_chest_check;
+alter table public.chest_claims add constraint chest_claims_chest_check
+  check (chest ~ '^([ds][123]|r0)$');
+
+drop policy if exists chest_claims_insert on public.chest_claims;
+create policy chest_claims_insert on public.chest_claims
+  for insert to authenticated
+  with check (auth.uid() = uid and (
+    (per like 'r:%')
+    or (chest <> 'r0' and (per like 'd:%') = (chest like 'd%'))
+  ));

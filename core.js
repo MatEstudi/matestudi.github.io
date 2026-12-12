@@ -43,7 +43,7 @@ const NOWRAP='otros'; // no cuenta para «más/menos estudiada» ni «asignatura
 const IDS=Object.keys(SUBJ),COLORS=['#6366f1','#10b981','#f43f5e','#f59e0b','#8b5cf6','#0ea5e9','#ec4899','#14b8a6'];
 const SYM=['∀','∃','∈','⊂','∪','∩','ℝ','ℕ','ℤ','∑','∫','∞','⇒','⇔','≠','≤','≥','λ','ϵ','δ'];
 const blank=()=>({fmt:2,tb:{},cof:{h:[],k:[],q:[],o:[],c:{d:'',w:''}},rev:0,theme:'light',view:'study',sel:'fonaments',mode:'free',pomo:false,eq:null,hat:null,hr:false,hh:false,bg:null,pw:50,pb:10,rank:'daily',gv:'friends',range:0,nick:'',color:COLORS[0],goalD:3,goalW:15,
-  tot:Object.fromEntries(Object.keys(SUBJ).map(i=>[i,0])),subs:[...DEFAULT_SUBS],crs:['primero','segundo'],cg:'',hist:{},sess:[],wk:{},ws:{},dq:{},adv:{},
+  tot:Object.fromEntries(Object.keys(SUBJ).map(i=>[i,0])),subs:[...DEFAULT_SUBS],crs:['primero','segundo'],cg:'',hist:{},sess:[],wk:{},ws:{},dq:{},adv:{},rw:{c:{},r:[]},
   run:null,cur:0,curAt:0,phase:0,rem:POMO[0]});
 let S=blank(),last=0,loop=null,tick5=0,saveT=0,liveM=null; /* liveM: foto del cronómetro de otro dispositivo cuando este hace de espejo (live.js) */
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,7 +167,7 @@ const W0=()=>({h:Array(24).fill(0),f:0,p:0});
 const wkNum=v=>{const o=v&&typeof v==='object'?v:{},h=(Array.isArray(o.h)?o.h:[]).slice(0,24).map(n=>num(n,604800));while(h.length<24)h.push(0);return{h,f:num(o.f,604800),p:num(o.p,604800)}};
 function deriveWk(w){const x=W0(),add=o=>{if(!o)return;o.h.forEach((v,i)=>x.h[i]+=v);x.f+=o.f;x.p+=o.p};add(w.b);Object.values(w.d||{}).forEach(add);w.h=x.h;w.f=x.f;w.p=x.p;if(w.d&&!Object.keys(w.d).length)delete w.d;return w}
 function recalcTot(st=S){const t={};IDS.forEach(i=>t[i]=(st.tb&&st.tb[i])||0);Object.values(st.hist||{}).forEach(e=>IDS.forEach(i=>{if(e[i])t[i]+=e[i]}));st.tot=t;return t}
-const applyProg=m=>{S.tb=m.tb;S.tot=m.tot;S.hist=m.hist;S.sess=m.sess;S.wk=m.wk;S.ws=m.ws;S.dq=m.dq;S.adv=m.adv;S.cof=m.cof};
+const applyProg=m=>{S.tb=m.tb;S.tot=m.tot;S.hist=m.hist;S.sess=m.sess;S.wk=m.wk;S.ws=m.ws;S.dq=m.dq;S.adv=m.adv;S.cof=m.cof;if(m.rw)S.rw=m.rw};
 
 /* ---------- Persistencia (con migración de la v1 y validación) ----------
    flat=true: se ignoran los contadores y se toman los totales tal cual (ajuste manual desde admin, rev + 1). */
@@ -176,6 +176,7 @@ function clean(p,flat){
   b.rev=Math.max(0,Math.floor(Number(o.rev))||0);
   b.theme=o.theme==='dark'?'dark':'light';
   b.nick=String(o.nick??o.userProfile?.nickname??'').trim().slice(0,20);
+  b.cosAt=num(o.cosAt,1e13); /* cuándo se eligió por última vez lo que llevas puesto (sombrero, fondo, tarjeta, color): gana la elección más nueva entre dispositivos */
   b.color=COLORS.includes(o.color??o.userProfile?.avatarColor)?(o.color??o.userProfile.avatarColor):COLORS[0];
   b.goalD=Math.min(24,num(o.goalD??o.dailyGoalHours)||3);b.goalW=Math.min(168,num(o.goalW??o.weeklyGoalHours)||15);
   b.pomo=!!o.pomo;b.hr=o.hr===true||(o.hr===undefined&&o.eq===0);b.hh=o.hh===true; /* hr/hh: ocultar las tarjetas de rango / los sombreros de TODOS (antes, eq=0 hacía lo primero) */b.hat=typeof o.hat==='string'&&(o.hat===''||HATS.some(h=>h.id===o.hat))?o.hat:null;b.bg=typeof o.bg==='string'&&(o.bg===''||BGS.some(x=>x.id===o.bg))?o.bg:null;b.eq=Number.isInteger(o.eq)&&o.eq>=0&&o.eq<6?o.eq:(o.cos===false?0:null);b.pw=Math.min(180,Math.max(1,num(o.pw)||50));b.pb=Math.min(60,Math.max(1,num(o.pb)||10));
@@ -211,9 +212,13 @@ function clean(p,flat){
   if(o.dq&&typeof o.dq==='object')Object.keys(o.dq).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&['rej','win','lose'].includes(o.dq[k])).sort().slice(-400).forEach(k=>{b.dq[k]=o.dq[k]});
   /* Calendario de adviento: adv = {'AAAA':{c:[días completados],g:[regalos abiertos]}} */
   if(o.adv&&typeof o.adv==='object')Object.keys(o.adv).filter(y=>/^\d{4}$/.test(y)).forEach(y=>{const v=o.adv[y]||{},f=a=>[...new Set((Array.isArray(a)?a:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=31))].sort((p,q)=>p-q);b.adv[y]={c:f(v.c),g:f(v.g),k:f(v.k),m:advMClean(v.m),a:advAClean(v.a)}});
+  b.tg=tagClean(o.tg);b.tgh=o.tgh===true; /* etiqueta exclusiva (racha.js): texto y si está oculta */
+  b.rw=rwClean(o.rw); /* recompensas de racha (racha.js) */
   b.cof=cofClean(o.cof); /* inventario de los cofres del podio (cofres.js) */
   return b;
 }
+/* Lo que llevas puesto: se sincroniza entre tus dispositivos (gana lo último que elegiste, ver pgPull en backend.js) */
+const COS=['hat','bg','eq','hr','hh','color','tg','tgh'],cosSig=()=>JSON.stringify(COS.map(k=>S[k]));
 const applyPomo=()=>{POMO[0]=S.pw*60;POMO[1]=S.pb*60};
 function load(){let r;try{r=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD))}catch(e){}S=clean(r);applyPomo()}
 /* Guardado con límite de frecuencia (throttle): como mucho una escritura cada 3 s.
@@ -390,7 +395,7 @@ const advMClean=m=>{const r={};if(m&&typeof m==='object')Object.keys(m).filter(k
 /* Reductores guardados: a = {díaDelCalendario:'' (guardado, sin usar) | 'AAAA-MM-DD' (activado ese día)} */
 const advAClean=a=>{const r={};if(a&&typeof a==='object')Object.keys(a).forEach(d=>{const n=+d;if(Number.isInteger(n)&&n>=1&&n<=31)r[n]=/^\d{4}-\d{2}-\d{2}$/.test(a[d])?a[d]:''});return r};
 const advMin=k=>Object.values(S.adv||{}).reduce((a,v)=>a+((v&&v.m&&Number(v.m[k]))||0),0);
-const qual=k=>{const r=S.dq&&S.dq[k];return Math.max(600,QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)-advMin(k)*60)};
+const qual=k=>{const r=S.dq&&S.dq[k];return Math.max(600,QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)-(advMin(k)+rwMin(k))*60)};
 function streakCur(){
   let n=0;const d=lnow();if(day(dk(d))<qual(dk(d)))d.setDate(d.getDate()-1);
   const end=dk(d);while(day(dk(d))>=qual(dk(d))){n++;d.setDate(d.getDate()-1)}
@@ -459,5 +464,5 @@ function gStats(g){
 /* Lo que se publica en el perfil: estadísticas globales (misma para todos los grupos) */
 const gsOut=()=>{
   const st=stats(),sk=streakCur();
-  return Object.fromEntries(userGroups().map(g=>[g,{t:st.total,d:st.today,w:st.week,s:sk.n,e:sk.end,b:sk.best,q:S.eq==null?-1:S.eq,h:hatOf(),k:bgOf(),dl:dayLogArr()}]));
+  return Object.fromEntries(userGroups().map(g=>[g,{t:st.total,d:st.today,w:st.week,s:sk.n,e:sk.end,b:sk.best,q:S.eq==null?-1:S.eq,h:hatOf(),k:bgOf(),x:tagPub(),dl:dayLogArr()}]));
 };
