@@ -18,11 +18,23 @@
 <meta name="color-scheme" content="light dark">
 <script>if(/[?&]view=mini(&|$)/.test(location.search))document.documentElement.classList.add('mini');document.documentElement.dataset.t=(document.documentElement.classList.contains('mini')||matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'</script>
 <script>addEventListener('error',function(e){if(!e.message||/^Script error|ResizeObserver/.test(e.message))return;var d=document.getElementById('errb')||document.body.appendChild(Object.assign(document.createElement('pre'),{id:'errb'}));d.style.cssText='position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px;background:#7f1d1d;color:#fff;font:12px monospace;z-index:999;white-space:pre-wrap';d.textContent+='Error: '+e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')\n';d.onclick=function(){d.remove()};clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},8000)});</script>
+<script src="intro.js?v=12"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=Noto+Sans+Math&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
+<!-- Intro cinematográfica: solo se ve con html.ms-intro (lo decide intro.js); al acabar, intro.js la quita del DOM -->
+<div id="ms-intro">
+  <div class="msi-glow" aria-hidden="true"></div>
+  <div class="msi-stage" aria-hidden="true">
+    <div class="msi-logo"><svg viewBox="0 0 24 24"><path d="M16.3 8.1C15.4 6.9 13.9 6.2 12.2 6.2C9.7 6.2 8 7.5 8 9.1C8 10.7 9.6 11.6 12 12C9.5 12.3 7.8 13.2 7.8 14.9C7.8 16.6 9.6 17.9 12.2 17.9C14 17.9 15.4 17.3 16.3 16.1"/></svg><i class="msi-shine"></i></div>
+    <div class="msi-title"><span>MatEstudi</span></div>
+    <i class="msi-line"></i>
+    <p class="msi-tag">Toca estudiar…</p>
+  </div>
+  <button type="button" class="msi-skip" aria-label="Saltar la introducción">Saltar<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+</div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="flame" viewBox="0 0 24 24"><path fill="#f97316" d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/><path fill="#fde047" d="M11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></symbol><symbol id="flameB" viewBox="0 0 24 24"><path fill="#2563eb" d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/><path fill="#93c5fd" d="M11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></symbol></svg>
 <div class="wrap">
   <header>
