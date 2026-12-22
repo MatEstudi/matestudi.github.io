@@ -2,9 +2,9 @@
    Para quitarlos después del día 25: borra este archivo y su <script> en index.html. */
 (function(){
   var MSGS={
-    '2026-12-23':{e:'📚',t:'Acaban las clases y empieza el estudio!'},
-    '2026-12-24':{e:'🎄',t:'Feliz nochebuena amores'},
-    '2026-12-25':{e:'🎁',t:'feliz navidad!'}
+    '2026-12-23':{e:'📚',t:'Acaban las clases... ¡y empieza el estudio! 📖'},
+    '2026-12-24':{e:'🎄',t:'Feliz Nochebuena amores 😘'},
+    '2026-12-25':{e:'🎁',t:'Feliz Navidad! 🌟'}
   };
   var d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   var msg=MSGS[today];
