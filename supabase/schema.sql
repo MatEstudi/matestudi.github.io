@@ -302,7 +302,7 @@ grant execute on function public.admin_users(text), public.admin_progress(text,u
 -- insert into public.admin_secret(h) values (encode(extensions.digest('LONG_ADMIN_KEY','sha256'),'hex'));
 
 -- 12. COFRES RECLAMADOS (cofres.js)
---     Un cofre (per = 'd:AAAA-MM-DD' diario o 'w:AAAA-MM-DD' semanal) solo se puede reclamar UNA vez por usuario:
+--     Cofres del podio semanal: per = 'd:<viernes en que se cierra la semana>' (sombrero) y 'w:<viernes en que empezó>' (tarjeta). Cada uno solo se puede reclamar UNA vez por usuario:
 --     la clave primaria (uid, per) impide abrirlo de nuevo desde otro móvil u ordenador.
 --     Sin update ni delete para los clientes: una vez reclamado, queda así.
 create table if not exists public.chest_claims (
@@ -493,3 +493,107 @@ create policy chest_claims_insert on public.chest_claims
     (per like 'r:%')
     or (chest <> 'r0' and (per like 'd:%') = (chest like 'd%'))
   ));
+
+-- 16. ANUNCIOS Y ENCUESTAS (avisos.js en la app, pestaña «Anuncios» de admin.html)
+--     anns        = anuncios (kind 'msg') y encuestas (kind 'poll', con sus opciones).
+--     ann_replies = quién lo ha visto (opt null) o qué ha votado (opt = número de opción, desde 0). Una fila por persona y aviso.
+--     Los clientes no tocan las tablas: solo pasan por las funciones. Solo vota quien tiene cuenta, y una vez.
+--     Necesita la sección 11 (clave de admin). Se puede ejecutar varias veces sin problema.
+create table if not exists public.anns (
+  id bigint generated always as identity primary key,
+  kind text not null check (kind in ('msg', 'poll')),
+  title text not null check (char_length(title) between 1 and 120),
+  body text not null default '' check (char_length(body) <= 1000),
+  options jsonb not null default '[]'::jsonb check (jsonb_typeof(options) = 'array'),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  ends_at timestamptz
+);
+create table if not exists public.ann_replies (
+  ann bigint not null references public.anns(id) on delete cascade,
+  uid uuid not null references auth.users(id) on delete cascade,
+  opt smallint check (opt is null or opt between 0 and 7),
+  ts timestamptz not null default now(),
+  primary key (ann, uid)
+);
+alter table public.anns enable row level security;
+alter table public.ann_replies enable row level security;
+revoke all on public.anns, public.ann_replies from anon, authenticated;
+
+-- App: lo que está abierto ahora, y si esta persona ya lo ha visto o votado
+create or replace function public.ann_list() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'title', x.title, 'body', x.body, 'options', x.options,
+           'ends_at', x.ends_at, 'done', x.done) order by x.id), '[]'::jsonb)
+  from (select a.*, exists (select 1 from ann_replies r where r.ann = a.id and r.uid = auth.uid()) as done
+          from anns a where auth.uid() is not null and a.active and (a.ends_at is null or a.ends_at > now())
+         order by a.id desc limit 20) x;
+$$;
+
+-- App: marcar como visto (p_opt null) o votar. Devuelve 'ok', 'already' (ya había votado) o 'closed'
+create or replace function public.ann_reply(p_id bigint, p_opt integer default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare a public.anns;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select * into a from anns where id = p_id and active and (ends_at is null or ends_at > now());
+  if not found then return 'closed'; end if;
+  if p_opt is not null then
+    if a.kind <> 'poll' or p_opt < 0 or p_opt >= jsonb_array_length(a.options) then raise exception 'bad option'; end if;
+    if coalesce((auth.jwt()->>'is_anonymous')::boolean, false) then raise exception 'account required'; end if;
+  end if;
+  insert into ann_replies as r (ann, uid, opt) values (p_id, auth.uid(), p_opt)
+    on conflict (ann, uid) do update set opt = excluded.opt, ts = now() where r.opt is null and excluded.opt is not null;
+  if not found and p_opt is not null then return 'already'; end if;
+  return 'ok';
+end $$;
+
+-- Panel: lista con resultados (votes = votos por opción, seen = personas que lo han visto o votado)
+create or replace function public.admin_anns(k text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public._adm(k);
+  return (select coalesce(jsonb_agg(to_jsonb(a)
+      || jsonb_build_object('open', a.active and (a.ends_at is null or a.ends_at > now()),
+           'seen', (select count(*) from ann_replies r where r.ann = a.id),
+           'votes', (select coalesce(jsonb_agg((select count(*) from ann_replies r where r.ann = a.id and r.opt = o.i - 1) order by o.i), '[]'::jsonb)
+                       from jsonb_array_elements(a.options) with ordinality o(v, i))) order by a.id desc), '[]'::jsonb)
+    from (select * from anns order by id desc limit 100) a);
+end $$;
+
+create or replace function public.admin_ann_create(k text, p_kind text, p_title text, p_body text, p_options jsonb, p_days integer) returns bigint
+language plpgsql security definer set search_path = public, extensions as $$
+declare n bigint; o jsonb := '[]'::jsonb;
+begin
+  perform public._adm(k);
+  if p_kind = 'poll' then
+    select coalesce(jsonb_agg(trim(v) order by i), '[]'::jsonb) into o from jsonb_array_elements_text(p_options) with ordinality t(v, i) where trim(v) <> '';
+    if jsonb_array_length(o) not between 2 and 8 or exists (select 1 from jsonb_array_elements_text(o) v where char_length(v) > 80) then raise exception 'bad options'; end if;
+  end if;
+  insert into anns (kind, title, body, options, ends_at)
+    values (p_kind, trim(p_title), trim(coalesce(p_body, '')), o, case when p_days > 0 then now() + make_interval(days => least(p_days, 365)) end)
+    returning id into n;
+  return n;
+end $$;
+
+-- Cerrar (deja de salir en la app; los resultados se conservan) o volver a abrir
+create or replace function public.admin_ann_set(k text, p_id bigint, p_on boolean) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public._adm(k);
+  update anns set active = p_on, ends_at = case when p_on and ends_at <= now() then null else ends_at end where id = p_id;
+end $$;
+
+create or replace function public.admin_ann_delete(k text, p_id bigint) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform public._adm(k);
+  delete from anns where id = p_id;
+end $$;
+
+revoke all on function public.ann_list(), public.ann_reply(bigint, integer) from public, anon;
+grant execute on function public.ann_list(), public.ann_reply(bigint, integer) to authenticated;
+revoke all on function public.admin_anns(text), public.admin_ann_create(text, text, text, text, jsonb, integer),
+  public.admin_ann_set(text, bigint, boolean), public.admin_ann_delete(text, bigint) from public;
+grant execute on function public.admin_anns(text), public.admin_ann_create(text, text, text, text, jsonb, integer),
+  public.admin_ann_set(text, bigint, boolean), public.admin_ann_delete(text, bigint) to anon, authenticated;

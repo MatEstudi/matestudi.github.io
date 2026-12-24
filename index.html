@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MatEstudi</title>
+<!-- Aviso «Nueva versión» (avisos.js): sale solo cuando cambia este número o cualquier ?v= de abajo. En «novedades» va lo que se lee en el aviso, separado por | -->
+<meta name="app-version" content="14">
+<meta name="novedades" content="Las 44 tarjetas de perfil, redibujadas|Los cofres pasan al ranking semanal: dos para cada puesto del podio|Anuncios y encuestas dentro de la app">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -21,7 +24,7 @@
 <script src="intro.js?v=12"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=Noto+Sans+Math&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <!-- Intro cinematográfica: solo se ve con html.ms-intro (lo decide intro.js); al acabar, intro.js la quita del DOM -->
@@ -61,31 +64,12 @@
 <script src="backend.js?v=12"></script>
 <script src="quiz.js?v=12"></script>
 <script src="advent.js?v=12"></script>
-<script src="cofres.js?v=12"></script>
+<script src="cofres.js?v=13"></script>
 <script src="racha.js?v=12"></script>
 <script src="live.js?v=12"></script>
+<script src="avisos.js?v=1"></script>
 <script src="app.js?v=12"></script>
 <!-- Mensajitos navideños del 23 al 25 de diciembre (para quitarlos: borrar mensajitos.js y esta línea) -->
 <script src="mensajitos.js?v=1"></script>
-<script>
-if ('serviceWorker' in navigator) {
-  addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js')
-      .then(reg => {
-        reg.addEventListener('updatefound', () => {
-          const newWorker = reg.installing;
-          newWorker.addEventListener('statechange', () => {
-            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              if (confirm('Nueva versión disponible. ¿Recargar?')) {
-                location.reload();
-              }
-            }
-          });
-        });
-      })
-      .catch(err => console.log('SW register failed:', err));
-  });
-}
-</script>
 </body>
 </html>

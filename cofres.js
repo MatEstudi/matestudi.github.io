@@ -1,11 +1,12 @@
 /* ---------- Cofres del podio ----------
-   Top 3 diario → cofre de sombreros (amatista / plata / bronce) · Top 3 semanal → cofre dorado de tarjetas de perfil.
+   Solo se reparten en el ranking SEMANAL. Cada puesto del top 3 se lleva dos cofres a la vez:
+   uno de sombreros (amatista / plata / bronce) y uno dorado de tarjetas de perfil. El ranking de hoy no da cofres.
    Los objetos de los cofres se añaden a HATS y BGS (core.js): own() mira si están en tu inventario (S.cof).
    r = rareza (0 común, 1 raro, 2 épico, 3 legendario) · a = animado. Dibujos de los sombreros: style.css · tarjetas: assets/cofres/. */
 const COF_HATS=[{"id":"birrete","n":"Birrete de graduación","r":1,"a":false},{"id":"laurel","n":"Corona de laurel","r":3,"a":false},{"id":"mago","n":"Sombrero de mago","r":1,"a":false},{"id":"chef","n":"Gorro de cocinero","r":0,"a":false},{"id":"vikingo","n":"Casco vikingo","r":1,"a":false},{"id":"copapi","n":"Sombrero de copa π","r":1,"a":false},{"id":"gorra","n":"Gorra ∑","r":0,"a":false},{"id":"boina","n":"Boina","r":0,"a":false},{"id":"vaquero","n":"Sombrero vaquero","r":0,"a":false},{"id":"alien","n":"Antenas de alien","r":2,"a":true},{"id":"gato","n":"Orejas de gato","r":0,"a":false},{"id":"diablo","n":"Cuernos de diablillo","r":0,"a":false},{"id":"helice","n":"Gorro con hélice","r":2,"a":true},{"id":"flores","n":"Corona de flores","r":0,"a":false},{"id":"pirata","n":"Sombrero pirata","r":1,"a":false},{"id":"obra","n":"Casco de obra","r":0,"a":false},{"id":"cascos","n":"Auriculares","r":2,"a":true},{"id":"bombilla","n":"Bombilla de idea","r":2,"a":true},{"id":"fez","n":"Fez","r":0,"a":false},{"id":"bruja","n":"Sombrero de bruja","r":1,"a":false},{"id":"fiesta","n":"Gorro de fiesta","r":2,"a":true},{"id":"paja","n":"Sombrero de paja","r":0,"a":false},{"id":"tiara","n":"Tiara","r":1,"a":false},{"id":"espartano","n":"Casco espartano","r":3,"a":false},{"id":"conejo","n":"Orejas de conejo","r":0,"a":false},{"id":"seta","n":"Sombrero de seta","r":0,"a":false},{"id":"patito","n":"Patito de goma","r":2,"a":true},{"id":"cafe","n":"Taza de café ∫","r":2,"a":true},{"id":"atomo","n":"Átomo","r":3,"a":true},{"id":"raiz","n":"Raíz cuadrada","r":1,"a":false},{"id":"gorrogris","n":"Gorro de lana gris","r":0,"a":false},{"id":"beisbol","n":"Gorra de béisbol","r":0,"a":false},{"id":"pescador","n":"Sombrero de pescador","r":0,"a":false},{"id":"bandana","n":"Bandana","r":0,"a":false},{"id":"papel","n":"Barco de papel","r":0,"a":false},{"id":"oso","n":"Orejas de oso","r":0,"a":false},{"id":"hoja","n":"Hoja en la cabeza","r":0,"a":false},{"id":"dormir","n":"Gorro de dormir","r":0,"a":false},{"id":"salacot","n":"Salacot","r":0,"a":false},{"id":"zorro","n":"Orejas de zorro","r":0,"a":false},{"id":"cinta","n":"Cinta deportiva","r":0,"a":false},{"id":"lazo","n":"Lazo rosa","r":0,"a":false},{"id":"bombin","n":"Bombín","r":0,"a":false},{"id":"marinero","n":"Gorro de marinero","r":0,"a":false},{"id":"caballero","n":"Casco de caballero","r":1,"a":false},{"id":"detective","n":"Sombrero de detective","r":1,"a":false},{"id":"bufon","n":"Gorro de bufón","r":1,"a":false},{"id":"piloto","n":"Gorro de aviador","r":1,"a":false},{"id":"romano","n":"Casco romano","r":1,"a":false},{"id":"ushanka","n":"Gorro ruso","r":1,"a":false},{"id":"transportador","n":"Transportador","r":1,"a":false},{"id":"escuadra","n":"Escuadra y cartabón","r":1,"a":false},{"id":"estrellas","n":"Diadema de estrellas","r":1,"a":false},{"id":"mosquetero","n":"Sombrero de mosquetero","r":1,"a":false},{"id":"unicornio","n":"Cuerno de unicornio","r":1,"a":false},{"id":"rana","n":"Gorro de rana","r":1,"a":false},{"id":"lluvia","n":"Nube de lluvia","r":2,"a":true},{"id":"molinillo","n":"Molinillo de viento","r":2,"a":true},{"id":"corazones","n":"Corazones flotantes","r":2,"a":true},{"id":"pregunta","n":"Signo de interrogación","r":2,"a":true},{"id":"notas","n":"Notas musicales","r":2,"a":true},{"id":"burbujas","n":"Burbujas","r":2,"a":true},{"id":"pollito","n":"Pollito","r":2,"a":true},{"id":"buho","n":"Gorro de búho","r":2,"a":true},{"id":"fuego","n":"Corona de fuego","r":3,"a":true},{"id":"cosmico","n":"Halo cósmico","r":3,"a":true},{"id":"cristal","n":"Corona de cristal","r":3,"a":true},{"id":"saturno","n":"Anillo de Saturno","r":3,"a":true},{"id":"dragon","n":"Dragón bebé","r":3,"a":true},{"id":"tormenta","n":"Nube de tormenta","r":3,"a":true},{"id":"infinito","n":"Infinito luminoso","r":3,"a":true},{"id":"arcoiris","n":"Corona arcoíris","r":3,"a":true},{"id":"cerebro","n":"Cerebro brillante","r":3,"a":true},{"id":"fenix","n":"Cresta de fénix","r":3,"a":true},{"id":"constantes","n":"Constantes en órbita","r":3,"a":true},{"id":"diamante","n":"Diamante flotante","r":3,"a":true},{"id":"lunar","n":"Luna y estrellas","r":3,"a":true},{"id":"cohete","n":"Cohete","r":3,"a":true},{"id":"hielo","n":"Corona de hielo","r":3,"a":true},{"id":"rey","n":"Corona del rey matemático","r":3,"a":true},{"id":"gorroazul","n":"Gorro de lana azul","r":0,"a":false},{"id":"gorrorojo","n":"Gorro de lana rojo","r":0,"a":false},{"id":"gorraverde","n":"Gorra verde","r":0,"a":false},{"id":"gorranegra","n":"Gorra negra","r":0,"a":false},{"id":"visera","n":"Visera","r":0,"a":false},{"id":"diadema","n":"Diadema","r":0,"a":false},{"id":"pinza","n":"Pinza de pelo","r":0,"a":false},{"id":"flor","n":"Flor en el pelo","r":0,"a":false},{"id":"girasol","n":"Girasol","r":0,"a":false},{"id":"perro","n":"Orejas de perro","r":0,"a":false},{"id":"raton","n":"Orejas de ratón","r":0,"a":false},{"id":"panda","n":"Orejas de panda","r":0,"a":false},{"id":"toalla","n":"Turbante de toalla","r":0,"a":false},{"id":"sombrillita","n":"Sombrilla de cóctel","r":0,"a":false},{"id":"papelito","n":"Gorro de papel de periódico","r":0,"a":false},{"id":"cubo","n":"Cubo de playa","r":0,"a":false},{"id":"tapon","n":"Tapón de bolígrafo","r":0,"a":false},{"id":"regla","n":"Regla en la cabeza","r":0,"a":false},{"id":"lapices","n":"Lápices cruzados","r":0,"a":false},{"id":"goma","n":"Goma de borrar","r":0,"a":false}];
 const COF_BGS=[{"id":"pizarra","n":"Pizarra","r":1,"a":false},{"id":"galaxia","n":"Galaxia (animado)","r":3,"a":true},{"id":"synthwave","n":"Atardecer retro (animado)","r":3,"a":true},{"id":"biblioteca","n":"Biblioteca (animado)","r":3,"a":true},{"id":"oceano","n":"Océano profundo (animado)","r":3,"a":true},{"id":"aurora","n":"Aurora boreal (animado)","r":3,"a":true},{"id":"fibonacci","n":"Espiral áurea (animado)","r":3,"a":true},{"id":"cerezos","n":"Cerezos en flor (animado)","r":3,"a":true},{"id":"ciudad","n":"Ciudad bajo la lluvia (animado)","r":3,"a":true},{"id":"grafica","n":"Gráficas de neón (animado)","r":3,"a":true},{"id":"cuaderno","n":"Cuaderno cuadriculado","r":1,"a":false},{"id":"playa","n":"Atardecer en la playa","r":1,"a":false},{"id":"montanas","n":"Montañas al amanecer","r":1,"a":false},{"id":"bosque","n":"Bosque de pinos","r":1,"a":false},{"id":"ecuaciones","n":"Lluvia de ecuaciones (animado)","r":2,"a":true},{"id":"lava","n":"Lámpara de lava (animado)","r":2,"a":true},{"id":"ondas","n":"Ondas senoidales (animado)","r":2,"a":true},{"id":"nieve","n":"Copos de nieve (animado)","r":2,"a":true},{"id":"agujero","n":"Agujero negro (animado)","r":3,"a":true},{"id":"rayos","n":"Tormenta eléctrica (animado)","r":3,"a":true},{"id":"matrix","n":"Código de fórmulas (animado)","r":3,"a":true},{"id":"caleido","n":"Caleidoscopio (animado)","r":3,"a":true},{"id":"volcan","n":"Volcán en erupción (animado)","r":3,"a":true},{"id":"farolillos","n":"Cielo de farolillos (animado)","r":3,"a":true},{"id":"fuegos","n":"Fuegos artificiales (animado)","r":3,"a":true},{"id":"desierto","n":"Desierto de noche (animado)","r":3,"a":true},{"id":"encantado","n":"Bosque encantado (animado)","r":3,"a":true},{"id":"arcade","n":"Arcade retro (animado)","r":3,"a":true},{"id":"islas","n":"Islas flotantes (animado)","r":3,"a":true},{"id":"engranajes","n":"Reloj de engranajes (animado)","r":3,"a":true},{"id":"noche","n":"Ciudad de noche","r":1,"a":false},{"id":"papelpautado","n":"Pentagrama","r":1,"a":false},{"id":"pizarraverde","n":"Pizarra verde","r":1,"a":false},{"id":"mar","n":"Mar en calma","r":1,"a":false},{"id":"trigo","n":"Campo de trigo","r":1,"a":false},{"id":"rosa","n":"Nubes de algodón","r":1,"a":false},{"id":"cuadros","n":"Cuadros escoceses","r":1,"a":false},{"id":"cielo","n":"Cielo con cometas","r":1,"a":false},{"id":"libreta","n":"Hoja de libreta","r":1,"a":false},{"id":"origami","n":"Grullas de papel","r":1,"a":false}];
 const COF_RN=["Común","Raro","Épico","Legendario"];
-COF_HATS.forEach(h=>HATS.push({id:h.id,n:h.n,cof:1,how:'Sale en los cofres del podio diario ('+COF_RN[h.r].toLowerCase()+')',own:()=>cofHas('h',h.id)}));
+COF_HATS.forEach(h=>HATS.push({id:h.id,n:h.n,cof:1,how:'Sale en los cofres de sombreros del podio semanal ('+COF_RN[h.r].toLowerCase()+')',own:()=>cofHas('h',h.id)}));
 COF_BGS.forEach(b=>BGS.push({id:b.id,n:b.n,cof:1,how:'Sale en los cofres dorados del podio semanal ('+COF_RN[b.r].toLowerCase()+')',own:()=>cofHas('k',b.id)}));
 
 window.CHEST={
@@ -20,7 +21,7 @@ window.CHEST={
  odds:{d1:[0,60,32,8],d2:[55,35,9,1],d3:[75,22,3,0],s1:[0,0,75,25],s2:[0,55,38,7],s3:[0,75,23,2]},
  rar:[['Común','#94a3b8'],['Raro','#3b82f6'],['Épico','#a855f7'],['Legendario','#f59e0b']]
 };
-CHEST.svg=function(id){const c=CHEST[id],u=id+'-'+(CHEST.n=(CHEST.n||0)+1); /* cada dibujo con sus propios id de degradado: el mismo cofre puede salir varias veces en la página */
+CHEST.svg=function(id,k){const c=CHEST[id],u=id+'-'+(k||(CHEST.n=(CHEST.n||0)+1)); /* k fijo (podio): el mismo dibujo da siempre el mismo html y no se repinta todo cada 15 s */ /* cada dibujo con sus propios id de degradado: el mismo cofre puede salir varias veces en la página */
  const band=(x)=>`<rect x="${x}" y="0" width="12" height="78" fill="url(#m${u})"/><rect x="${x+2}" y="8" width="3" height="3" rx="1.5" fill="${c.m3}"/><rect x="${x+2}" y="66" width="3" height="3" rx="1.5" fill="${c.m3}"/>`;
  const gem=c.gem?`<path d="M80 26l7 7-7 9-7-9z" fill="${c.gem}" stroke="#fff" stroke-width="1"/><path d="M80 26l3 7h-6z" fill="#fff" opacity=".7"/>`:`<circle cx="80" cy="34" r="4" fill="${c.m3}"/><rect x="78.5" y="34" width="3" height="7" fill="${c.m3}"/>`;
  const dia=c.dia?[30,130].map(x=>`<path d="M${x+6} 40l5 5-5 6-5-6z" fill="#e0f2fe" stroke="#fff" stroke-width=".8"/>`).join(''):'';
@@ -47,12 +48,14 @@ CHEST.confetti=(el,n=40)=>{const c=['#fbbf24','#f472b6','#60a5fa','#34d399','#a7
 CHEST.show=function(o){
  const c=CHEST[o.id],od=CHEST.odds[o.id],daily=c.k==='d',pl=['','1.º','2.º','3.º'][o.place],md=['','🥇','🥈','🥉'][o.place];
  const y=lnow();y.setDate(y.getDate()-1);const f=new Date(o.per+'T12:00'),fd=f.toLocaleDateString('es-ES',{day:'numeric',month:'long'});
- const when=daily?(o.per===dk(y)?'Ayer acabaste':'El '+fd+' acabaste'):'Has acabado la semana del '+fd;
+ const wk=!daily||o.wk; /* daily = trae un sombrero. Un cofre de sombreros sin wk es uno diario de los de antes, que seguía sin abrir */
+ const ws=new Date(f);if(daily)ws.setDate(ws.getDate()-7);
+ const when=wk?'Has acabado la semana del '+ws.toLocaleDateString('es-ES',{day:'numeric',month:'long'}):o.per===dk(y)?'Ayer acabaste':'El '+fd+' acabaste';
  const ov=document.createElement('div');ov.className='cx-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
  ov.innerHTML=`<div class="cx k-${c.k}"><div class="cx-flash"></div>
-  <span class="cx-md cx-hide">${o.tag||md+' '+(daily?'Podio del día':'Podio de la semana')}</span>
+  <span class="cx-md cx-hide">${o.tag||md+' '+(wk?'Podio de la semana':'Podio del día')}</span>
   <h2 class="cx-hide">¡Enhorabuena, ${esc(o.who.nick)}!</h2>
-  <p class="cx-sub cx-hide">${o.sub||`${when} <b>${pl}</b> en el ranking${daily?' diario':''}. Te has ganado un cofre${daily?'':' dorado'}.`}</p>
+  <p class="cx-sub cx-hide">${o.sub||`${when} <b>${pl}</b> en el ranking${wk?'':' diario'}. ${o.more?`Te llevas <b>dos cofres</b>: ${daily?'este, con un sombrero, y otro':'este, con una tarjeta de perfil, y otro'} después.`:`Te has ganado un cofre${daily?' de sombreros':' dorado'}.`}`}</p>
   <div class="cx-stage">${CHEST.svg(o.id).replace('class="chest','class="chest idle')}<div class="cx-item"></div></div>
   <div class="cx-hide cx-btm"><p class="cx-cn">${c.n} · ${daily?'trae un sombrero':'trae una tarjeta de perfil'}</p>
    <div class="cx-od">${od.map((p,i)=>p?`<i style="width:${p}%;background:${CHEST.rar[i][1]}"></i>`:'').join('')}</div>
@@ -95,7 +98,7 @@ const COF_KEY=/^[a-z0-9-]{1,20}$/,COF_PER=/^[dw]:\d{4}-\d{2}-\d{2}$/;
 const cofHas=(t,id)=>!!(S.cof&&Array.isArray(S.cof[t])&&S.cof[t].includes(id));
 function cofClean(v){
   const o=v&&typeof v==='object'?v:{},ids=(a,ok)=>[...new Set((Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&ok(x)))];
-  const q=(Array.isArray(o.q)?o.q:[]).filter(x=>x&&CHEST[x.id]&&COF_PER.test(x.per)&&(x.per[0]==='d')===(x.id[0]==='d')).map(x=>({id:x.id,per:x.per})).slice(0,10);
+  const q=(Array.isArray(o.q)?o.q:[]).filter(x=>x&&CHEST[x.id]&&COF_PER.test(x.per)&&(x.per[0]==='d')===(x.id[0]==='d')).map(x=>({id:x.id,per:x.per,...(x.w?{w:1}:{})})).slice(0,10);
   return {h:ids(o.h,x=>COF_HATS.some(h=>h.id===x)),k:ids(o.k,x=>COF_BGS.some(b=>b.id===x)),q,o:ids(o.o,x=>COF_PER.test(x)).sort().slice(-80),
     c:{d:/^\d{4}-\d{2}-\d{2}$/.test(o.c&&o.c.d)?o.c.d:'',w:/^\d{4}-\d{2}-\d{2}$/.test(o.c&&o.c.w)?o.c.w:''}};
 }
@@ -107,15 +110,14 @@ function cofMerge(a,b){
 }
 
 /* ---------- Quién ha quedado en el podio: con el registro diario (dl, minutos por día) que publica cada perfil ----------
-   Diario: el día de ayer. Semanal: los 7 días de la semana del ranking que acaba de cerrarse.
-   Mínimo para optar a cofre: 30 min (día) / 3 h (semana). Con pocos participantes no se reparten todos los puestos:
+   Cuentan los 7 días de la semana del ranking que acaba de cerrarse. Mínimo para optar a los cofres: 3 h en la semana. Con pocos participantes no se reparten todos los puestos:
    2 personas → solo el 1.º · 3 personas → 1.º y 2.º · 4 o más → el top 3. */
-const COF_MIN={d:30,w:180};
+const COF_MIN=180;
 let cofBusy=false,cofFetched=0;
-function cofPlace(kind,keys){
+function cofPlace(keys){
   let best=0;
   userGroups().forEach(g=>{
-    const ms=gview(members(),g).map(m=>({id:m.id,me:m.me,t:keys.reduce((a,k)=>a+((m.dl&&m.dl[k])||0),0)})).filter(m=>m.t>=COF_MIN[kind]).sort((a,b)=>b.t-a.t);
+    const ms=gview(members(),g).map(m=>({id:m.id,me:m.me,t:keys.reduce((a,k)=>a+((m.dl&&m.dl[k])||0),0)})).filter(m=>m.t>=COF_MIN).sort((a,b)=>b.t-a.t);
     const i=ms.findIndex(m=>m.me),room=Math.min(3,ms.length-1);
     if(i>=0&&i<room&&(!best||i+1<best))best=i+1;
   });
@@ -124,18 +126,16 @@ function cofPlace(kind,keys){
 function cofCheck(){
   if(cofBusy||!S.nick||!fb.ok||!S.cof)return;
   if(fb.acct&&!fb.pulled)return; /* espera a traer de la nube lo que ya se abrió en otros dispositivos */
-  const y=lnow();y.setDate(y.getDate()-1);const yk=dk(y);
-  const ws=weekFri();ws.setDate(ws.getDate()-7);const wk=dk(ws),wkeys=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);return dk(d)});
-  const needD=S.cof.c.d!==yk,needW=S.cof.c.w!==wk;
-  if(!needD&&!needW)return cofShowNext();
+  const end=dk(weekFri()),ws=weekFri();ws.setDate(ws.getDate()-7);const wk=dk(ws),wkeys=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);return dk(d)});
+  if(S.cof.c.w===wk)return cofShowNext();
   /* hacen falta los perfiles de los demás (normalmente solo se leen con Comunidad abierta) */
   if(!Object.keys(fb.users||{}).length||Date.now()-cofFetched>10*60e3){
     if(Date.now()-cofFetched<60e3)return;
     cofBusy=true;cofFetched=Date.now();Promise.resolve(fetchUsers()).finally(()=>{cofBusy=false;setTimeout(cofCheck,500)});return}
-  /* chest: d1-d3 (diario) / s1-s3 (semanal) · per: 'd:fecha' o 'w:fecha de inicio de la semana' */
-  const add=(ch,per,p)=>{if(p&&!S.cof.o.includes(per)&&!S.cof.q.some(c=>c.per===per))S.cof.q.push({id:ch+p,per})};
-  if(needD){add('d','d:'+yk,cofPlace('d',[yk]));S.cof.c.d=yk}
-  if(needW){add('s','w:'+wk,cofPlace('w',wkeys));S.cof.c.w=wk}
+  /* Los dos cofres del puesto: d1-d3 (sombrero) con per 'd:viernes en que se cierra la semana' y s1-s3 (tarjeta) con per 'w:viernes en que empezó'.
+     Así cada uno tiene su propia clave en chest_claims y vale el mismo SQL de siempre. */
+  const p=cofPlace(wkeys),add=(ch,per)=>{if(p&&!S.cof.o.includes(per)&&!S.cof.q.some(c=>c.per===per))S.cof.q.push({id:ch+p,per,w:1})};
+  add('d','d:'+end);add('s','w:'+wk);S.cof.c.w=wk;
   save(true);syncProgress(true);cofShowNext();
 }
 setInterval(cofCheck,20e3);setTimeout(cofCheck,4000);
@@ -199,7 +199,8 @@ async function cofShowNext(){
     if(row){const r=cofTake(c,row.item);if(r.id)toast(`Ese cofre ya lo abriste en otro dispositivo (${r.name})`);return setTimeout(cofShowNext,600)}
     if(S.cof.q[0]!==c||document.querySelector('.cx-ov')||($('#dlg')&&$('#dlg').open))return;
   }
-  CHEST.show({id:c.id,place:+c.id[1],per:c.per.slice(2),who:{nick:S.nick,color:S.color},
+  const more=!!c.w&&S.cof.q.some(x=>x!==c&&x.w&&x.id[1]===c.id[1]&&x.id[0]!==c.id[0]); /* queda el otro cofre de la pareja */
+  CHEST.show({id:c.id,place:+c.id[1],per:c.per.slice(2),wk:!!c.w,more,who:{nick:S.nick,color:S.color},
     roll:async()=>{
       if(!S.cof.q.some(x=>x.per===c.per)&&S.cof.o.includes(c.per))return {dup:true}; /* abierto en otra pestaña mientras tanto */
       const r=cofRoll(c.id),cl=await cofClaim(c,r);
@@ -210,11 +211,10 @@ async function cofShowNext(){
     done:()=>setTimeout(cofShowNext,600)});
 }
 
-/* ---------- Cofres en el podio: insignia debajo de cada escalón (Hoy y Semana, ranking del grupo) ---------- */
+/* ---------- Cofres en el podio: los dos de cada puesto, debajo de su escalón (solo en Semana, ranking del grupo) ---------- */
 let cofSel=null;
-const cofPid=p=>S.rank==='daily'?'d'+p:S.rank==='weekly'?'s'+p:null;
-const cofMini=p=>{const id=cofPid(p);return id?`<button type="button" class="pd-ch${cofSel===id?' on':''}" data-chest="${id}" aria-label="${CHEST[id].n}: ver qué puede tocar">${CHEST.svg(id)}</button>`:''};
-const cofInfo=()=>{const id=cofSel;if(!id||id!==cofPid(+id[1]))return '';const c=CHEST[id],od=CHEST.odds[id];
+const cofMini=p=>S.rank!=='weekly'?'':`<div class="pd-chs">${['d'+p,'s'+p].map(id=>`<button type="button" class="pd-ch${cofSel===id?' on':''}" data-chest="${id}" aria-pressed="${cofSel===id}" aria-label="${CHEST[id].n}, puesto ${p}: ver qué puede tocar">${CHEST.svg(id,'pd')}</button>`).join('')}</div>`;
+const cofInfo=()=>{if(S.rank!=='weekly')return '';const id=cofSel;if(!id)return '<p class="pd-hint">El top 3 de la semana se lleva <b>dos cofres</b>: uno de sombreros y uno dorado. Se reparten el viernes a las 14:00 (mínimo 3 h).</p>';const c=CHEST[id],od=CHEST.odds[id];
   return `<div class="pd-ci k-${c.k}"><div class="pd-cih"><b>${c.n}</b><span>${c.k==='d'?'Trae un sombrero':'Trae una tarjeta de perfil'}</span></div>
   <div class="cx-od">${od.map((p,i)=>p?`<i style="width:${p}%;background:${CHEST.rar[i][1]}"></i>`:'').join('')}</div>
   <div class="cx-ol">${od.map((p,i)=>p?`<span><b style="background:${CHEST.rar[i][1]}"></b>${CHEST.rar[i][0]} ${p}%</span>`:'').join('')}</div></div>`};
