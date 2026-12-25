@@ -436,20 +436,37 @@ function bb(n){
 }
 
 /* ---------- Objetivo y racha comunitarios ----------
-   Cada día la comunidad tiene un objetivo de horas distinto entre CG_MIN y CG_MAX, igual para todos (sale de la fecha).
-   El día cuenta si la suma de todos llega al objetivo; los días seguidos forman la racha comunitaria (fuego azul).
-   Para saber los días pasados cada perfil publica dl = minutos de sus últimos días ("AAAA-MM-DD:min"). */
-const CG_MIN=16,CG_MAX=25,CG_LOOK=45;
+   La meta de cada día sale de lo que ha estudiado la comunidad (igual en todos los dispositivos y fija durante el día):
+   - base = la mediana de los 7 días anteriores: uno o dos días muy altos (o muy bajos) no la disparan;
+   - se pide CG_PUSH de la base (90 %), para apretar un poco sin romper la racha en cuanto aflojáis;
+   - cada día seguido sin llegar la rebaja un CG_EASE (10 %), hasta 3 días;
+   - siempre entre CG_MIN y CG_MAX horas.
+   Los días anteriores a CG_DYN conservan la meta antigua (salía de la fecha). El día cuenta si la suma de todos llega a la meta;
+   los días seguidos forman la racha comunitaria (fuego azul). Cada perfil publica dl = minutos de sus últimos días ("AAAA-MM-DD:min"). */
+const CG_MIN=8,CG_MAX=24,CG_PUSH=.9,CG_EASE=.1,CG_DYN='2026-12-25',CG_LOOK=45;
 function cgHash(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);h^=h>>>13;h=Math.imul(h,3266489909);h^=h>>>16;return h>>>0}
-const cgGoal=k=>CG_MIN+cgHash('mates-'+k)%(CG_MAX-CG_MIN+1);   // horas
+const cgOld=k=>16+cgHash('mates-'+k)%10; /* meta antigua, en horas */
 function dayLogArr(){const o=[],d=lnow();for(let i=0;i<CG_LOOK;i++){const k=dk(d),t=day(k);if(t>0)o.push(k+':'+Math.min(1440,Math.floor(t/60)));d.setDate(d.getDate()-1)}return o}
 function parseDl(a){const o={};(Array.isArray(a)?a:[]).slice(0,CG_LOOK+5).forEach(x=>{const p=String(x).split(':');if(/^\d{4}-\d{2}-\d{2}$/.test(p[0]))o[p[0]]=num(p[1],1440)});return o}
+/* Meta (horas) y días seguidos sin llegar antes de cada día, del más antiguo a hoy. secOf(día) = segundos de toda la comunidad. */
+function cgPlan(secOf){
+  const keys=[...Array(CG_LOOK+1)].map((_,i)=>{const d=lnow();d.setDate(d.getDate()-(CG_LOOK-i));return dk(d)}),tot=keys.map(secOf),goal={},miss={};
+  let n=0;
+  keys.forEach((k,i)=>{
+    let g;
+    if(k<CG_DYN)g=cgOld(k);
+    else{const p=tot.slice(Math.max(0,i-7),i).sort((a,b)=>a-b),h=p.length?(p[(p.length-1)>>1]+p[p.length>>1])/7200:0;
+      g=Math.min(CG_MAX,Math.max(CG_MIN,Math.round(h*CG_PUSH*(1-CG_EASE*Math.min(n,3)))))}
+    goal[k]=g;miss[k]=n;n=tot[i]>=g*3600?0:n+1;
+  });
+  return {goal,miss};
+}
 function commStats(ms){
-  const k0=dk(),secOf=k=>ms.reduce((a,m)=>a+(k===k0?m.daily:((m.dl||{})[k]||0)*60),0);
-  const today=secOf(k0),done=today>=cgGoal(k0)*3600;
+  const k0=dk(),secOf=k=>ms.reduce((a,m)=>a+(k===k0?m.daily:((m.dl||{})[k]||0)*60),0),P=cgPlan(secOf),ok=k=>secOf(k)>=P.goal[k]*3600;
+  const today=secOf(k0),done=ok(k0);
   let n=0;const d=lnow();if(!done)d.setDate(d.getDate()-1);
-  while(n<CG_LOOK&&secOf(dk(d))>=cgGoal(dk(d))*3600){n++;d.setDate(d.getDate()-1)}
-  return{today,done,n,secOf,ok:k=>secOf(k)>=cgGoal(k)*3600};
+  while(n<CG_LOOK&&ok(dk(d))){n++;d.setDate(d.getDate()-1)}
+  return{today,done,n,secOf,ok,goal:P.goal[k0],miss:P.miss[k0]};
 }
 
 /* ---------- Grupos (cursos): cada grupo cuenta sus asignaturas + «Otros» ---------- */
