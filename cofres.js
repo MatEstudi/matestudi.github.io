@@ -115,13 +115,9 @@ function cofMerge(a,b){
 const COF_MIN=180;
 let cofBusy=false,cofFetched=0;
 function cofPlace(keys){
-  let best=0;
-  userGroups().forEach(g=>{
-    const ms=gview(members(),g).map(m=>({id:m.id,me:m.me,t:keys.reduce((a,k)=>a+((m.dl&&m.dl[k])||0),0)})).filter(m=>m.t>=COF_MIN).sort((a,b)=>b.t-a.t);
-    const i=ms.findIndex(m=>m.me),room=Math.min(3,ms.length-1);
-    if(i>=0&&i<room&&(!best||i+1<best))best=i+1;
-  });
-  return best;
+  const ms=members().map(m=>({me:m.me,t:keys.reduce((a,k)=>a+((m.dl&&m.dl[k])||0),0)})).filter(m=>m.t>=COF_MIN).sort((a,b)=>b.t-a.t);
+  const i=ms.findIndex(m=>m.me),room=Math.min(3,ms.length-1);
+  return i>=0&&i<room?i+1:0;
 }
 function cofCheck(){
   if(cofBusy||!S.nick||!fb.ok||!S.cof)return;

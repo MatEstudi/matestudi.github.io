@@ -381,22 +381,12 @@ dialog>.acts button{padding:13px 16px;border-radius:16px}
 .sj::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);opacity:.35;transition:opacity .2s,transform .2s}
 .sj.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
 .sj.on::before{opacity:1;transform:scale(1.2)}
-.seg.pill.cg{margin-bottom:8px}
 @media(max-width:420px){.seg.pill.full button{font-size:12px;padding:8px 1px}}
 .chips .chip{font-size:14px}
 
 /* Global button in Amigos */
-.glob-btn-wrap{display:flex;justify-content:center;margin:8px 0 4px}
-.glob-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:color-mix(in srgb,var(--acc) 10%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 25%,var(--line));color:var(--acc);font:600 13px var(--f1);transition:background .2s,border-color .2s,transform .15s}
-.glob-btn .glob-ico{font-size:14px}
-.glob-btn .glob-count{background:var(--acc);color:#fff;padding:2px 8px;border-radius:99px;font-size:11px;font-variant-numeric:tabular-nums}
-@media(hover:hover){.glob-btn:hover{background:var(--acc);color:#fff;border-color:var(--acc);transform:translateY(-1px)}.glob-btn:hover .glob-count{background:#fff;color:var(--acc)}}
 
 /* Global back button */
-.glob-back-wrap{display:flex;justify-content:center;margin:8px 0 12px}
-.glob-back{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:color-mix(in srgb,var(--mut) 10%,var(--card));border:1px solid var(--line);color:var(--mut);font:600 13px var(--f1);transition:background .2s,border-color .2s,transform .15s}
-.glob-back .glob-ico{font-size:14px}
-@media(hover:hover){.glob-back:hover{background:var(--mut);color:#fff;border-color:var(--mut);transform:translateY(-1px)}}
 
 /* Streak card as button */
 #stk-card[data-stk]{cursor:pointer;transition:transform .15s,box-shadow .15s}

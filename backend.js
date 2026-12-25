@@ -456,14 +456,9 @@ function members(){
     if(!u.nickname||!NICK_RE.test(String(u.nickname)))return;
     if(!u.online&&now-(u.updatedAt||0)>30*864e5)return;           // usuarios fantasma
     const extra=(!me&&u.online&&u.active)?Math.min(STUDY_TTL,Math.max(0,(now+off-(Math.max(+u.updatedAt||0,+u.since||0)||now+off))/1000)):0; // frescura de datos ajenos
-    const mk=(d,w,t,sk,se,b,dl)=>{const lv=liveStreak({streak:sk,streakEnd:se});return{daily:(u.todayDateKey===tk?num(d,86400):0)+extra,weekly:(u.weekStartKey===wk?num(w):0)+extra,total:num(t)+extra,streak:lv,best:Math.max(num(b,36500),lv),dl:parseDl(dl)}};
-    const grp={};
-    const globalStreak=u.streak||0,globalStreakEnd=u.streakEnd||'',globalBest=u.bestStreak||0,globalDl=u.gs?Object.values(u.gs)[0]?.dl:null,gq=u.gs?Number(Object.values(u.gs)[0]?.q):-1,gh=u.gs?Object.values(u.gs)[0]?.h:'',gk=u.gs?Object.values(u.gs)[0]?.k:'',gx=tagClean(u.gs?Object.values(u.gs)[0]?.x:'');
-    const globalD=u.todaySeconds||0,globalW=u.weeklySeconds||0,globalT=u.totalSeconds||0;
-    const userCourses=u.crs&&Array.isArray(u.crs)?u.crs:(u.gs&&typeof u.gs==='object'?Object.keys(u.gs):['primero']);
-    userCourses.forEach(g=>{grp[g]=mk(globalD,globalW,globalT,globalStreak,globalStreakEnd,globalBest,globalDl)});
+    const globalDl=u.gs?Object.values(u.gs)[0]?.dl:null,gq=u.gs?Number(Object.values(u.gs)[0]?.q):-1,gh=u.gs?Object.values(u.gs)[0]?.h:'',gk=u.gs?Object.values(u.gs)[0]?.k:'',gx=tagClean(u.gs?Object.values(u.gs)[0]?.x:'');
     out.push({tag:gx,hat:HATS.some(h=>h.id===gh)?gh:'',bg:BGS.some(b=>b.id===gk)?gk:'',eq:Number.isInteger(gq)&&gq>=0?gq:null,id,me,nick:String(u.nickname).slice(0,20),color:COLORS.includes(u.avatarColor)?u.avatarColor:COLORS[0],on:!!u.online,act:u.online?u.active:null,since:+u.since||0,seen:+u.lastSeen||+u.updatedAt||0,
       daily:(u.todayDateKey===tk?num(u.todaySeconds,86400):0)+extra,weekly:(u.weekStartKey===wk?num(u.weeklySeconds):0)+extra,total:num(u.totalSeconds)+extra,
-      streak:liveStreak(u),best:Math.max(num(u.bestStreak,36500),liveStreak(u)),grp,dl:dayLogArr()});
+      streak:liveStreak(u),best:Math.max(num(u.bestStreak,36500),liveStreak(u)),dl:parseDl(globalDl)});
   });return out;
 }

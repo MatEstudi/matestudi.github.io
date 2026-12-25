@@ -203,7 +203,7 @@ setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(e=>{
   if(r<=0){if(S.view==='group'&&S.gv==='wrap')render();return}
   const d=Math.floor(r/86400),p=n=>String(n).padStart(2,'0');
   e.textContent=(d?d+'d ':'')+p(Math.floor(r%86400/3600))+'h '+p(Math.floor(r%3600/60))+'m '+p(r%60)+'s'})},1000);
-function wrapData(st,g){const ids=g?grpIds(g):IDS,gd=g?k=>dayG(g,k):day;
+function wrapData(st){const ids=IDS,gd=day;
   const days=[...Array(7)].map((_,i)=>{const d=addD(st,i);return{d,n:DAYN[d.getDay()],t:gd(dk(d))}});
   const total=days.reduce((a,x)=>a+x.t,0),k=dk(st),w=S.wk&&S.wk[k],end=addD(st,7);
   const sub=ids.map(i=>({id:i,t:days.reduce((a,x)=>a+(S.hist[dk(x.d)]?.[i]||0),0)}));
@@ -223,13 +223,13 @@ function wkSnap(st){
   const sn=sb.map(v=>num(v,604800));return{k:dk(st),t:sn.reduce((a,b)=>a+b,0),s:sn,d:ks.map(k=>num(day(k),86400)),dg:Object.fromEntries(Object.keys(GR).map(g=>[g,ks.map(k=>num(dayG(g,k),86400))]))};
 }
 const wkSnaps=()=>{const c=wkStart(lnow());return[...Array(9)].map((_,i)=>wkSnap(addD(c,-7*i)))};
-function commParts(st,g){
-  const ids=g?grpIds(g):IDS,k=dk(st),rows=[];
-  members().forEach(m=>{if(g&&!m.grp[g])return;
+function commParts(st){
+  const ids=IDS,k=dk(st),rows=[];
+  members().forEach(m=>{
     const w=m.me?wkSnap(st):(Array.isArray(fb.users[m.id]?.ww)?fb.users[m.id].ww.find(x=>x&&x.k===k):null);
     if(!w||!Array.isArray(w.s))return;
     const sb=IDS.map((id,i)=>ids.includes(id)?num(w.s[i],604800):0);
-    rows.push({id:m.id,me:m.me,nick:m.nick,color:m.color,s:sb,t:sb.reduce((a,b)=>a+b,0),d:[...Array(7)].map((_,i)=>num(((g&&w.dg?w.dg[g]:w.d)||[])[i],86400))});
+    rows.push({id:m.id,me:m.me,nick:m.nick,color:m.color,s:sb,t:sb.reduce((a,b)=>a+b,0),d:[...Array(7)].map((_,i)=>num((w.d||[])[i],86400))});
   });
   if(!fb.ok||!rows.some(r=>!r.me))return null;
   const N=rows.length,tot=rows.reduce((a,r)=>a+r.t,0),act=rows.filter(r=>r.t>0),zero=N-act.length;
@@ -260,7 +260,7 @@ function commParts(st,g){
   h+=`<div class="w2"><div class="card wc"><small class="k">Comunidad · día más fuerte</small><div class="big" style="font-size:20px">${cap1(dso[0].n)}</div><div class="cap">${hm(dso[0].t)} entre todos</div></div><div class="card wc"><small class="k">Comunidad · día más flojo</small><div class="big" style="font-size:20px">${dz.length>1?dz.length+' días':cap1(dlo.n)}</div><div class="cap">${dz.length>1?'Sin estudiar: '+dz.map(x=>x.n).join(', '):dz.length?'Nadie estudió':hm(dlo.t)+' entre todos'}</div></div></div>`;
   const[a,b,c]=h.split('\u0001');return{a,b,c};
 }
-function wrapView(g){
+function wrapView(){
   wrapLast=null;
   const now=new Date(),cs=wkStart(lnow()),ut=addD(cs,6);ut.setHours(14,0,0,0);if(WRAP_SECS){wrapT0=wrapT0||Date.now()+WRAP_SECS*1000;ut.setTime(wrapT0)}const unl=now>=ut,latest=unl?cs:addD(cs,-7);
   wrapOff=Math.min(7,Math.max(0,wrapOff));
@@ -272,9 +272,9 @@ function wrapView(g){
     h+=`<div class="card lockc"><div class="lkc">🔒</div><small class="k">Semana del ${dm(cs)} al ${dm(ce)}</small><div class="big">Tu semana tiene algo que contarte</div><div class="cd" data-cd="${ut.getTime()}">--</div><div class="bar"><i style="width:${pr*100}%"></i></div><div class="cap">${WRAP_SECS?'Se revela en unos segundos…':'Se revela el viernes a las 14:00. Hasta entonces, sigue estudiando…'}</div></div>`;
   }
   h+=`<div class="wnav"><button data-wo="1" aria-label="Semana anterior" ${wrapOff>=7?'disabled':''}>‹</button><div style="text-align:center"><b>Semana del ${dm(st)} al ${dm(en)}</b><div class="hint" style="margin:0">Sábado a viernes</div></div><button data-wo="-1" aria-label="Semana siguiente" ${wrapOff<=0?'disabled':''}>›</button></div>`;
-  const D=wrapData(st,g);
+  const D=wrapData(st);
   if(!D.total)return h+`<div class="card empty">No estudiaste esta semana, así que no hay Recap.<br>La próxima será.</div>`;
-  const act=D.days.filter(x=>x.t>0).length,C=commParts(st,g);
+  const act=D.days.filter(x=>x.t>0).length,C=commParts(st);
   const pend=unl&&wrapOff===0&&(wrapReveal||!(S.ws&&S.ws[D.k])); /* listo pero aún sin ver: solo el botón, el resumen sale al terminar las tarjetas */
   if(pend)h=`<div class="card lockc"><div class="lkc">🎬</div><small class="k">Semana del ${dm(st)} al ${dm(en)}</small><div class="big">Tu Recap ya está listo</div><button type="button" class="mini" data-wrep="1">Comenzar</button></div>`+h;
   else h+=`<div style="text-align:center;margin:0 0 12px"><button type="button" class="ghost" data-wrep="1">▶ Ver las tarjetas una a una</button></div>`;
@@ -408,63 +408,46 @@ function commView(ms){
   return h;
 }
 const GV=[['friends','Amigos'],['rank','Ranking'],['comm','Objetivo'],['wrap','Recap']];
-const gview=(all,g)=>all.filter(m=>m.grp[g]).map(m=>({...m,...m.grp[g]}));
 function group(){
-  const all=members(),g=curG(),ms=gview(all,g);
-  if(showGlob)return globView(all);
-  let h=userGroups().length<2?'':pill('cg',userGroups().map(k=>[k,GR[k].n]),g,'data-cg','full cg');
-  h+=pill('gv',GV,S.gv,'data-gv','full');
-  if(S.gv==='wrap')return h+wrapView(g);
+  const ms=members();
+  let h=pill('gv',GV,S.gv,'data-gv','full');
+  if(S.gv==='wrap')return h+wrapView();
   if(!S.nick)h+=`<div class="card" style="margin-bottom:14px;text-align:center">Crea una cuenta para aparecer en la comunidad: tu nombre de usuario será tu nombre en el ranking.<div class="ctl"><button class="mini" data-reg="1">Crear cuenta</button></div></div>`;
   if(!fb.ok)h+=`<div class="hint" style="margin-bottom:10px">Sin conexión: la comunidad no está disponible, pero tu cronómetro funciona igual.</div>`;
   if(S.gv==='comm')return h+commView(ms);
   if(S.gv==='friends'){
     const by=(a,k)=>a.sort((x,y)=>y[k]-x[k]),act=by(ms.filter(m=>m.act),'daily'),onl=by(ms.filter(m=>m.on&&!m.act),'daily'),off=by(ms.filter(m=>!m.on),'seen');
     const sec=(t,a,x='')=>a.length?`<div class="gh">${t} (${a.length})</div>`+x+a.filter(m=>!(m.act===SUBJ.analisi.n&&x)).map(friend).join(''):'';
-    h+=sec('Estudiando ahora',act,g==='primero'?trainBlock(act,ms):'')+sec('En línea',onl)+sec('Desconectados',off);
+    h+=sec('Estudiando ahora',act,trainBlock(act,ms))+sec('En línea',onl)+sec('Desconectados',off);
     if(ms.filter(m=>!m.me).length===0)h+=`<div class="empty">Aún no hay amigos aquí.<br>Comparte el enlace de la app: aparecerán en cuanto pongan su nombre.</div>`;
-    h+=`<div class="gh glob-btn-wrap" style="margin-top:16px"><button class="ghost glob-btn" data-gv="glob"><span class="glob-ico">🌐</span><span>Global</span><span class="glob-count">${all.length}</span></button></div>`;
     return h;
   }
   return h+rankView(ms);
 }
-function globView(all){
-  const tk=all.reduce((a,m)=>a+m.daily,0),on=all.filter(m=>m.act).length;
-  const gs=Object.keys(GR).map(g=>{const v=gview(all,g);return{g,n:v.length,t:v.reduce((a,m)=>a+m.daily,0)}});
-  return `<div class="gh glob-back-wrap"><button class="ghost glob-back" data-gv="friends"><span class="glob-ico">←</span><span>Volver a Comunidad</span></button></div>
-  <div class="row"><div class="card st"><span class="lb">Hoy</span><b>${hm(tk)}</b><small class="push">entre todos</small></div>
-  <div class="card st"><span class="lb">Estudiando</span><b>${on}</b><small class="push">ahora mismo</small></div>
-  <div class="card st"><span class="lb">Personas</span><b>${all.length}</b><small class="push">en la comunidad</small></div></div>
-  <h2>Por grupo</h2><div class="card">${gs.map(x=>`<div class="ses"><span>${GR[x.g].n}<br><small>${x.n} ${x.n===1?'persona':'personas'}</small></span><b>${hm(x.t)} hoy</b></div>`).join('')}</div>
-  <h2>Ranking global</h2>${rankView([...all],'glob')}`;
-}
 /* ---------- Ranking: cabecera con selector pequeño, podio para el top 3 y lista desde el 4.º ----------
-   Al abrirlo se compara con el orden que viste la última vez (localStorage, por grupo y periodo): si alguien ha
+   Al abrirlo se compara con el orden que viste la última vez (localStorage, por periodo): si alguien ha
    adelantado a alguien, primero se pinta el orden viejo y luego cada persona se desliza a su sitio nuevo. */
 const RK_D=1300;let rkT0=0,rkA=null;
 const rkRow=(m,i)=>`<div class="m ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)}" data-id="${esc(m.id)}"${pbgA(m)} style="${fireVar(m.streak)}">${natCard(m)?fireBg(m.streak):''}${irrFx(m)}<div class="pos">${i+1}</div>
   <div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div>
   <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b>${m.act?`<small class="live">Estudiando ${esc(m.act)}</small>${tagHtml(m)}`:`<small>${m.on?'En línea':'Visto '+ago(m.seen)}</small>`}</div><div class="t">${hm(m[S.rank])}</div></div>`;
 const PD_CROWN='<span class="pd-crown" aria-hidden="true"><svg viewBox="0 0 32 22"><path d="M3 19 1 5l8 6 7-10 7 10 8-6-2 14z" fill="url(#pdmG)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/><circle cx="16" cy="12" r="2.2" fill="#fff7d6"/><circle cx="8.5" cy="14" r="1.4" fill="#fff7d6"/><circle cx="23.5" cy="14" r="1.4" fill="#fff7d6"/></svg></span>';
-const pdCol=(m,p)=>m?`<div class="pd-pc p${p}"><div class="pd-who" data-id="${esc(m.id)}"><div class="pd-ring">${p===1?PD_CROWN:''}<div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div><span class="pd-mdl">${p}</span></div><b class="pd-nm">${esc(m.nick)}${rkT(m.total)}</b>${m.me?'<span class="pd-me">Tú</span>':''}<span class="pd-tm">${hm(m[S.rank])}</span></div><div class="pd-stw">${rkChest(p)}<div class="pd-st"><span class="pd-num">${p}</span></div></div></div>`
-  :`<div class="pd-pc p${p} pd-empty"><div class="pd-who"><div class="pd-ring"><div class="av pd-ghost">?</div></div><span class="pd-tm">Libre</span></div><div class="pd-stw">${rkChest(p)}<div class="pd-st"><span class="pd-num">${p}</span></div></div></div>`;
-let rkScope=''; /* 'glob' en el ranking global: ahí no hay cofres (se reparten por grupo) */
-const rkChest=p=>rkScope==='glob'?'':cofMini(p);
+const pdCol=(m,p)=>m?`<div class="pd-pc p${p}"><div class="pd-who" data-id="${esc(m.id)}"><div class="pd-ring">${p===1?PD_CROWN:''}<div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div><span class="pd-mdl">${p}</span></div><b class="pd-nm">${esc(m.nick)}${rkT(m.total)}</b>${m.me?'<span class="pd-me">Tú</span>':''}<span class="pd-tm">${hm(m[S.rank])}</span></div><div class="pd-stw">${cofMini(p)}<div class="pd-st"><span class="pd-num">${p}</span></div></div></div>`
+  :`<div class="pd-pc p${p} pd-empty"><div class="pd-who"><div class="pd-ring"><div class="av pd-ghost">?</div></div><span class="pd-tm">Libre</span></div><div class="pd-stw">${cofMini(p)}<div class="pd-st"><span class="pd-num">${p}</span></div></div></div>`;
 function rkBody(ms){
   const t=ms.slice(0,3),r=ms.slice(3);
   return `<div class="pdm"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="pdmG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs></svg>
   <div class="pd-spk" aria-hidden="true"><i style="--x:30%;--y:14%;--d:0s"></i><i style="--x:70%;--y:10%;--d:.7s"></i><i style="--x:22%;--y:42%;--d:1.4s"></i><i style="--x:78%;--y:38%;--d:2.1s"></i><i style="--x:50%;--y:2%;--d:1s"></i></div>
-  <div class="pd-pcs">${pdCol(t[1],2)}${pdCol(t[0],1)}${pdCol(t[2],3)}</div><div class="pd-floor" aria-hidden="true"></div>${rkScope==='glob'?'':cofInfo()}</div>${r.length?`<div class="list">${r.map((m,i)=>rkRow(m,i+3)).join('')}</div>`:''}`;
+  <div class="pd-pcs">${pdCol(t[1],2)}${pdCol(t[0],1)}${pdCol(t[2],3)}</div><div class="pd-floor" aria-hidden="true"></div>${cofInfo()}</div>${r.length?`<div class="list">${r.map((m,i)=>rkRow(m,i+3)).join('')}</div>`:''}`;
 }
-function rankView(ms,scope){
-  rkScope=scope||'';
+function rankView(ms){
   const tabs=[['daily','Hoy'],['weekly','Semana'],['total','Total']];
   ms.sort((a,b)=>b[S.rank]-a[S.rank]);
   const h=`<div class="rkh"><h3><button type="button" class="rkg-btn" data-chart aria-expanded="${rkChart}" aria-controls="rkg" title="${rkChart?'Ocultar':'Ver'} la gráfica">🏆 Ranking<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="rksel">${tabs.map(([k,l])=>`<button type="button" data-rank="${k}" class="${k===S.rank?'on':''}" aria-pressed="${k===S.rank}">${l}</button>`).join('')}</div></div>`;
   if(!ms.length)return h+`<div class="empty">Todavía no hay nadie en el ranking.<br>Empieza a estudiar y serás el primero.</div>`;
   const hg=h+rkgHtml(ms); /* cabecera + gráfica (si está abierta) */
   /* ya estaba en pantalla (repintado de cada 10 s): sin animación de entrada, que si no se repetiría en cada repintado */
-  const key='rkOrd:'+(scope||curG())+':'+S.rank,open=!document.querySelector(`#main .rkbody[data-k="${key}"]`),cls=open?'rkbody':'rkbody still';
+  const key='rkOrd:all:'+S.rank,open=!document.querySelector(`#main .rkbody[data-k="${key}"]`),cls=open?'rkbody':'rkbody still';
   const cur=ms.map(m=>({id:m.id,t:m[S.rank]}));
   let prev=null;try{prev=JSON.parse(localStorage.getItem(key))}catch(e){}
   const known=Array.isArray(prev)?prev.filter(p=>p&&ms.some(m=>m.id===p.id)):[];
@@ -507,7 +490,7 @@ function rkSwap(){
   try{localStorage.setItem(A.key,JSON.stringify(A.cur))}catch(e){}
 }
 function hdr(){const e=$('#mename');if(e)e.innerHTML=esc(S.nick||'Tu nombre')+(S.nick?rkT(stats().total):'')}
-const NAVV=['study','stats','group'];let lastKey='',showGlob=false;
+const NAVV=['study','stats','group'];let lastKey='';
 function render(){
   if(MINI)S.view='study';
   setAcc();
@@ -521,7 +504,7 @@ function render(){
   segAnim();
   if(S.view==='study')paint();
   if(MINI){const c=document.querySelector('.chip.on');if(c)c.scrollIntoView({inline:'nearest',block:'nearest'})}
-  if(S.view==='group'&&(S.gv==='friends'||showGlob))fixTrain();
+  if(S.view==='group'&&S.gv==='friends')fixTrain();
 }
 
 function openTodayAdjust(){
@@ -662,8 +645,7 @@ document.addEventListener('click',e=>{
   if((x=q('[data-range]')))return S.range=+x.dataset.range,save(),render();
     if((x=q('[data-wo]')))return wrapOff+=+x.dataset.wo,render();
   if(q('[data-wrep]'))return openStory();
-  if((x=q('[data-cg]')))return S.cg=x.dataset.cg,save(),render();
-  if((x=q('[data-gv]'))){const v=x.dataset.gv;if(v==='glob'){showGlob=true;S.gv='friends';render();return}S.gv=v;showGlob=false;render()}
+  if((x=q('[data-gv]'))){S.gv=x.dataset.gv;render()}
   if((x=q('[data-rank]')))return S.rank=x.dataset.rank,render();
   if(q('[data-chart]'))return rkChart=!rkChart,rkgF=null,rkgSel='',render();
   if((x=q('[data-line]')))return rkgSel=rkgSel===x.dataset.line?'':x.dataset.line,render();
