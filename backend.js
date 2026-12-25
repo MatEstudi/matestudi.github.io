@@ -2,7 +2,7 @@
    - Presencia (quién está online / estudiando): Supabase Realtime Presence, abierto mientras la app está visible (o el cronómetro corre).
    - Perfiles, progreso: tablas Postgres (profiles, progress) con RLS. */
 let sb=null,fb={ok:false,uid:'',users:{},pres:{},presReady:false,acct:false,token:''},
-  lastProfAt=0,lastProfSig='',lastPrSig='',off=0,ringPrev=0,presCh=null,hideT=null,usersAt=0,usersBusy=false,noGs=false;
+  lastProfAt=0,lastProfSig='',lastPrSig='',off=0,ringPrev=0,presCh=null,hideT=null,usersAt=0,usersBusy=false,noGs=false,noTl=false;
 async function initFb(){
   try{
     if(!window.supabase||!window.SUPABASE_URL||!window.SUPABASE_ANON_KEY)throw new Error('Falta la librería de Supabase o config.js');
@@ -157,7 +157,9 @@ function profPut(force,lite){
   lastProfAt=now;lastProfSig=sig;
   /* Si aún no has ejecutado supabase/schema_v4.sql (columna dl), reintenta sin ella para no romper el perfil. */
   const put=()=>{if(noGs)delete row.gs;return sb.from('profiles').upsert({id:fb.uid,...row},{onConflict:'id'}).then(({error})=>{
-    if(error){if(!noGs&&/\bgs\b/.test(error.message||'')){noGs=true;return put()}console.warn('Perfil:',error.message)}})};
+    if(error){if(!noGs&&/\bgs\b/.test(error.message||'')){noGs=true;return put()}
+      /* si la base de datos rechaza el registro por horas (límite de tamaño…), el perfil se publica sin él */
+      if(!noTl&&row.gs&&/^(22|23|54)/.test(error.code||'')){noTl=true;Object.values(row.gs).forEach(x=>delete x.tl);return put()}console.warn('Perfil:',error.message)}})};
   put();
 }
 /* ---------- Cuentas: nombre de usuario (único) + contraseña ----------
@@ -231,7 +233,7 @@ function mergeProg(a,b){
   Object.keys(r.wk).sort().slice(0,-12).forEach(k=>delete r.wk[k]);
   foldOld(r);
   r.ws={...(a.ws||{}),...(b.ws||{})};Object.keys(r.ws).sort().slice(0,-12).forEach(k=>delete r.ws[k]);
-  r.dq=qzMerge(a.dq,b.dq);r.adv=advMerge(a.adv,b.adv);r.cof=cofMerge(a.cof,b.cof);r.rw=rwMerge(a.rw,b.rw);
+  r.dq=qzMerge(a.dq,b.dq);r.adv=advMerge(a.adv,b.adv);r.cof=cofMerge(a.cof,b.cof);r.rw=rwMerge(a.rw,b.rw);r.tl=tlMerge(a.tl,b.tl);
   const seen=new Set();
   r.sess=[...(a.sess||[]),...(b.sess||[])].filter(x=>{const q=x.at+'|'+x.s+'|'+x.d;if(seen.has(q))return false;seen.add(q);return true}).sort((p,q)=>q.at-p.at).slice(0,50);
   recalcTot(r);
@@ -243,11 +245,11 @@ function mergeProg(a,b){
    - Al cerrar la app no da tiempo a eso: se deja una copia de lo último (stash) con progress_stash, que NO sustituye a los datos;
      se junta con ellos en la siguiente sincronización de cualquier dispositivo. Antes se sobrescribían los datos de la nube a ciegas. */
 let pgQ=Promise.resolve(),lastPg='',lastPgAt=0,pgOld=false,pgOkAt=0,pgBad=false,nickLost=false,lastStash='';
-const progObj=()=>({cosAt:S.cosAt,tg:S.tg,tgh:S.tgh,fmt:2,tb:S.tb,tot:S.tot,hist:S.hist,sess:S.sess,wk:S.wk,ws:S.ws,goalD:S.goalD,goalW:S.goalW,nick:S.nick,color:S.color,subs:S.subs,crs:S.crs,pomo:S.pomo,eq:S.eq,hr:S.hr,hh:S.hh,pw:S.pw,pb:S.pb,hat:S.hat,bg:S.bg,dq:S.dq,adv:S.adv,cof:S.cof,rw:S.rw});
+const progObj=()=>({cosAt:S.cosAt,tg:S.tg,tgh:S.tgh,fmt:2,tb:S.tb,tot:S.tot,hist:S.hist,sess:S.sess,wk:S.wk,ws:S.ws,goalD:S.goalD,goalW:S.goalW,nick:S.nick,color:S.color,subs:S.subs,crs:S.crs,pomo:S.pomo,eq:S.eq,hr:S.hr,hh:S.hh,pw:S.pw,pb:S.pb,hat:S.hat,bg:S.bg,dq:S.dq,adv:S.adv,cof:S.cof,rw:S.rw,tl:S.tl});
 /* Lo que cambia de un día para otro (los últimos n días y semanas): cabe en una petición keepalive aunque tengas años de historial */
 function stashObj(n){
   const pick=(o,m)=>{const r={};Object.keys(o||{}).sort().slice(-m).forEach(k=>{r[k]=o[k]});return r};
-  return {fmt:2,hist:pick(S.hist,n),wk:pick(S.wk,2),sess:S.sess.slice(0,15),ws:S.ws,dq:pick(S.dq,30),adv:S.adv,cof:S.cof,rw:S.rw};
+  return {fmt:2,hist:pick(S.hist,n),wk:pick(S.wk,2),sess:S.sess.slice(0,15),ws:S.ws,dq:pick(S.dq,30),adv:S.adv,cof:S.cof,rw:S.rw,tl:pick(S.tl,n)};
 }
 const syncProgress=(force,keepalive)=>{
   if(keepalive)return stashProg();

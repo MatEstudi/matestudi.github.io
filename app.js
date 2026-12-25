@@ -460,8 +460,9 @@ function rankView(ms,scope){
   rkScope=scope||'';
   const tabs=[['daily','Hoy'],['weekly','Semana'],['total','Total']];
   ms.sort((a,b)=>b[S.rank]-a[S.rank]);
-  const h=`<div class="rkh"><h3>🏆 Ranking</h3><div class="rksel">${tabs.map(([k,l])=>`<button type="button" data-rank="${k}" class="${k===S.rank?'on':''}" aria-pressed="${k===S.rank}">${l}</button>`).join('')}</div></div>`;
+  const h=`<div class="rkh"><h3><button type="button" class="rkg-btn" data-chart aria-expanded="${rkChart}" aria-controls="rkg" title="${rkChart?'Ocultar':'Ver'} la gráfica">🏆 Ranking<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="rksel">${tabs.map(([k,l])=>`<button type="button" data-rank="${k}" class="${k===S.rank?'on':''}" aria-pressed="${k===S.rank}">${l}</button>`).join('')}</div></div>`;
   if(!ms.length)return h+`<div class="empty">Todavía no hay nadie en el ranking.<br>Empieza a estudiar y serás el primero.</div>`;
+  const hg=h+rkgHtml(ms); /* cabecera + gráfica (si está abierta) */
   /* ya estaba en pantalla (repintado de cada 10 s): sin animación de entrada, que si no se repetiría en cada repintado */
   const key='rkOrd:'+(scope||curG())+':'+S.rank,open=!document.querySelector(`#main .rkbody[data-k="${key}"]`),cls=open?'rkbody':'rkbody still';
   const cur=ms.map(m=>({id:m.id,t:m[S.rank]}));
@@ -471,13 +472,13 @@ function rankView(ms,scope){
   const moved=known.length>1&&still.some((m,i)=>known[i].id!==m.id);
   if(!moved||matchMedia('(prefers-reduced-motion:reduce)').matches){
     if(open||moved)try{localStorage.setItem(key,JSON.stringify(cur))}catch(e){} /* se guarda al abrir, no en cada repintado */
-    return h+`<div class="${cls}" data-k="${key}">${rkBody(ms)}</div>`}
+    return hg+`<div class="${cls}" data-k="${key}">${rkBody(ms)}</div>`}
   const pi=Object.fromEntries(known.map((p,i)=>[p.id,i])),pt=Object.fromEntries(known.map(p=>[p.id,p.t]));
   const old=[...ms].sort((a,b)=>(pi[a.id]??1e9)-(pi[b.id]??1e9)).map(m=>({...m,[S.rank]:pt[m.id]??m[S.rank]}));
   rkA={key,cur,html:rkBody(ms),ot:pt,oi:Object.fromEntries(old.map((m,i)=>[m.id,i])),ni:Object.fromEntries(ms.map((m,i)=>[m.id,i])),ms};
   clearTimeout(rkT0);rkT0=setTimeout(rkSwap,RK_D);
   holdUI(RK_D*2+3500); /* que los repintados automáticos esperen a que acabe la animación */
-  return h+`<div class="${cls}" data-k="${key}">${rkBody(old)}</div>`;
+  return hg+`<div class="${cls}" data-k="${key}">${rkBody(old)}</div>`;
 }
 function rkSwap(){
   const A=rkA,box=document.querySelector(`#main .rkbody[data-k="${A&&A.key}"]`);rkA=null;if(!A||!box)return; /* te has ido del ranking: se verá la próxima vez */
@@ -664,6 +665,8 @@ document.addEventListener('click',e=>{
   if((x=q('[data-cg]')))return S.cg=x.dataset.cg,save(),render();
   if((x=q('[data-gv]'))){const v=x.dataset.gv;if(v==='glob'){showGlob=true;S.gv='friends';render();return}S.gv=v;showGlob=false;render()}
   if((x=q('[data-rank]')))return S.rank=x.dataset.rank,render();
+  if(q('[data-chart]'))return rkChart=!rkChart,rkgF=null,rkgSel='',render();
+  if((x=q('[data-line]')))return rkgSel=rkgSel===x.dataset.line?'':x.dataset.line,render();
   if(q('[data-reg]'))return authDlg('reg');
   if(q('[data-open]')||q('#me'))return settings();
   if(q('[data-stk]'))return stkMenu(); /* Quiz Diario o Recompensas de racha (racha.js) */
