@@ -392,8 +392,7 @@ function commView(ms){
   let h=`<div class="card cmg ${st}"><div class="cmk">Objetivo de hoy</div>
   <div class="cmv">${hm(cs.today)} <small>de ${G} h</small></div>
   <div class="cmbar ${st}"><div class="cmfill" style="width:${pct.toFixed(1)}%">${segs}</div>${pct>0?`<svg class="fl cmhead" style="left:${Math.min(97,Math.max(3,pct)).toFixed(1)}%" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg>`:''}</div>
-  <div class="cmmsg ${st}">${msg}</div>
-  <div class="hint">${cs.miss?`Meta rebajada: ${dias(cs.miss)} sin llegar.`:'Meta según vuestros últimos 7 días.'}</div></div>`;
+  <div class="cmmsg ${st}">${msg}</div></div>`;
   const risk=!done&&cs.n>0&&late,nTxt=cs.n>=CG_LOOK?CG_LOOK+'+':cs.n;
   const chk=[...Array(7)].map((_,i)=>{const d=addD(lnow(),i-6),k=dk(d),ok=cs.ok(k),no=!ok&&k<k0; /* últimos 7 días: hoy a la derecha */
     return `<span class="${ok?'ok':no?'no':''}${k===k0?' hoy':''}" data-cmd="${k}" data-sec="${Math.floor(cs.secOf(k))}" role="button" tabindex="0" aria-label="${d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'short'})}: ${hm(cs.secOf(k))}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');

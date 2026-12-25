@@ -19,9 +19,8 @@ function aviNext(){
 }
 
 /* ---------- Nueva versión ----------
-   Antes se miraba si cambiaba sw.js, pero ese archivo está vacío y nunca cambia, así que el aviso no salía al publicar cambios.
-   Ahora se lee index.html de la web y se compara con el que está abierto: el número de versión y los ?v= de cada archivo.
-   Solo se avisa cuando el index.html nuevo ya está publicado, así que al recargar siempre entra la versión nueva. */
+   Se lee index.html de la web y se compara con el que está abierto: el número de versión y los ?v= de cada archivo.
+   sw.js sirve el shell con la red primero (y la caché solo como respaldo sin conexión), así que al recargar siempre entra la versión nueva. */
 const verOf=d=>[(d.querySelector('meta[name=app-version]')||{}).content||'',...[...d.querySelectorAll('script[src*="?v="],link[href*="?v="]')].map(e=>e.getAttribute('src')||e.getAttribute('href'))].join('|');
 let verAt=0;
 async function verCheck(){
@@ -102,4 +101,4 @@ function annShow(a){
 const aviTick=()=>{verCheck();annLoad();aviNext()};
 setInterval(aviTick,30e3);setTimeout(aviTick,6000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(aviTick,1500)});
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.log('SW:',e.message)));
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(e=>console.log('SW:',e.message)));
