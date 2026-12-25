@@ -276,7 +276,7 @@ nav button{font-size:14px}
 .cmbig .fl{width:48px;height:48px;transform-origin:50% 90%;filter:drop-shadow(0 0 10px rgba(59,130,246,.75))}
 .cmbig .fl.off{filter:grayscale(1)}
 .chk.cmchk .ok i{background:#3b82f6;color:#fff}
-.chk.cmchk .fut{opacity:.5}
+.chk.cmchk span{cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}
 .m .bar{margin-top:6px;height:5px}
 
 /* =========================================================

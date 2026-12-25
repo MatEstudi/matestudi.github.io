@@ -393,9 +393,9 @@ function commView(ms){
   <div class="cmv">${hm(cs.today)} <small>de ${G} h</small></div>
   <div class="cmbar ${st}"><div class="cmfill" style="width:${pct.toFixed(1)}%">${segs}</div>${pct>0?`<svg class="fl cmhead" style="left:${Math.min(97,Math.max(3,pct)).toFixed(1)}%" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg>`:''}</div>
   <div class="cmmsg ${st}">${msg}</div></div>`;
-  const risk=!done&&cs.n>0&&late,mo=monday(),nTxt=cs.n>=CG_LOOK?CG_LOOK+'+':cs.n;
-  const chk=[...Array(7)].map((_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const k=dk(d),fut=k>k0,ok=!fut&&cs.ok(k),no=!ok&&k<k0;
-    return `<span class="${ok?'ok':no?'no':''}${k===k0?' hoy':''}${fut?' fut':''}" title="${fut?'Objetivo: '+cgGoal(k)+' h':ok?'Objetivo cumplido':no?'Objetivo no cumplido':'Objetivo sin cumplir'}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');
+  const risk=!done&&cs.n>0&&late,nTxt=cs.n>=CG_LOOK?CG_LOOK+'+':cs.n;
+  const chk=[...Array(7)].map((_,i)=>{const d=addD(lnow(),i-6),k=dk(d),ok=cs.ok(k),no=!ok&&k<k0; /* últimos 7 días: hoy a la derecha */
+    return `<span class="${ok?'ok':no?'no':''}${k===k0?' hoy':''}" data-cmd="${k}" data-sec="${Math.floor(cs.secOf(k))}" role="button" tabindex="0" aria-label="${d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'short'})}: ${hm(cs.secOf(k))}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');
   h+=`<div class="card fire cm${cs.n?' lit':''}${cs.n>=7?' hot':''}${risk?' risk':''}" style="--fo:${cs.n?.18:.08}"><svg class="bgf" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg>
   <div class="cmbig"><svg class="fl${cs.n?'':' off'}" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg><span>${nTxt}</span><small>${cs.n===1?'día':'días'} de racha comunitaria</small></div>
   <div class="cmsub${risk?' warn':''}">${done?'Hoy ya suma a la racha.':risk?'⚠️ Se rompe si no llegáis hoy.':'Llegad al objetivo hoy para '+(cs.n?'mantenerla':'empezarla')+'.'}</div>
@@ -677,20 +677,20 @@ let statTip=null;
 let dayTip=null,dayTipK=null,dayTipT=0;
 const hideDayTip=()=>{if(dayTip){dayTip.remove();dayTip=null;dayTipK=null}clearTimeout(dayTipT)};
 function showDayTip(col){
-  const k=col.dataset.wd,same=dayTipK===k;hideDayTip();if(same)return;
+  const cm=col.dataset.cmd,k=cm||col.dataset.wd,same=dayTipK===k;hideDayTip();if(same)return; /* cm: casilla de la racha comunitaria (solo las horas) */
   const v=S.hist[k]||{},rows=IDS.filter(i=>(v[i]||0)>0).sort((a,b)=>v[b]-v[a]),tot=day(k);
   const t=kd(k).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'short'});
   dayTip=document.createElement('div');dayTipK=k;dayTip.className='stat-tooltip day-tip';
-  dayTip.innerHTML=`<strong>${cap1(t)}</strong><b>${hm(tot)}</b>`+(rows.length?rows.map(i=>`<div class="dtr"><i style="background:${SUBJ[i].c}"></i><span>${esc(SUBJ[i].n)}</span><em>${hm(v[i])}</em></div>`).join(''):'<br><small>Sin estudio</small>');
+  dayTip.innerHTML=`<strong>${cap1(t)}</strong><b>${hm(cm?+col.dataset.sec:tot)}</b>`+(cm?'':rows.length?rows.map(i=>`<div class="dtr"><i style="background:${SUBJ[i].c}"></i><span>${esc(SUBJ[i].n)}</span><em>${hm(v[i])}</em></div>`).join(''):'<br><small>Sin estudio</small>');
   document.body.append(dayTip);
-  const r=(col.querySelector('.stat-bar')||col).getBoundingClientRect(),w=dayTip.offsetWidth,m=8;
+  const r=(col.querySelector(cm?'i':'.stat-bar')||col).getBoundingClientRect(),w=dayTip.offsetWidth,m=8;
   const cx=Math.min(innerWidth-m-w/2,Math.max(m+w/2,r.left+r.width/2));
   dayTip.style.left=cx+'px';dayTip.style.top=Math.max(m,r.top-8)+'px';
   dayTip.style.setProperty('--ax',(r.left+r.width/2-cx)+'px');
   dayTipT=setTimeout(hideDayTip,5000);
 }
-document.addEventListener('click',e=>{const c=e.target.closest('.week>div[data-wd]');if(c)showDayTip(c);else hideDayTip()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDayTip();else if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.week>div[data-wd]')){e.preventDefault();showDayTip(e.target)}});
+document.addEventListener('click',e=>{const c=e.target.closest('.week>div[data-wd],.cmchk>[data-cmd]');if(c)showDayTip(c);else hideDayTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDayTip();else if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.week>div[data-wd],.cmchk>[data-cmd]')){e.preventDefault();showDayTip(e.target)}});
 addEventListener('scroll',hideDayTip,{passive:true,capture:true});
 addEventListener('resize',hideDayTip);
 document.addEventListener('mouseover',e=>{
