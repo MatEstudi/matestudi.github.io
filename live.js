@@ -135,11 +135,17 @@ function liveTick(quiet){
   if(quiet)return;
   paint();if(++tick5%30===0)sync();save();
 }
+/* Aviso «hay progreso nuevo en la nube» (al activar un reductor o reclamar una recompensa): los otros dispositivos abiertos lo traen al momento.
+   No lleva datos: solo hace que cada uno vuelva a leer su propia fila, como mucho una vez cada 3 s. */
+let livePullT=0,livePullAt=0;
+function livePing(){if(liveCh)try{Promise.resolve(liveCh.send({type:'broadcast',event:'prog',payload:{}})).catch(()=>{})}catch(e){}}
+function livePull(){if(livePullT)return;livePullT=setTimeout(()=>{livePullT=0;livePullAt=Date.now();syncProgress(true)},Math.max(200,3000-(Date.now()-livePullAt)))}
 /* Suscripción en tiempo real a la fila de esta cuenta (protegida por RLS: solo la ve su dueño) */
 function liveInit(){
   if(liveCh||!liveOn())return;
   liveCh=sb.channel('live:'+fb.uid)
     .on('postgres_changes',{event:'*',schema:'public',table:'live_timer',filter:'uid=eq.'+fb.uid},p=>{if(p.new&&p.new.uid)liveApply(p.new)})
+    .on('broadcast',{event:'prog'},livePull)
     .subscribe(st=>{if(st==='SUBSCRIBED')liveFetch()});
   liveFetch();
 }

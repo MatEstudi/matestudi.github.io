@@ -8,29 +8,29 @@ const SUBJ={fonaments:{n:'Fonaments',c:'#6366f1',g:'primero'},algebra:{n:'Àlgeb
 /* ---------- Sombreros (cosmético): se dibujan sobre la foto de perfil, arriba a la derecha ----------
    own() dice si lo tienes. S.hat: null = el último que hayas conseguido · '' = ninguno · id = ese sombrero. */
 const HATS=[
-  {id:'navidad',n:'Gorro navideño',how:'Cumple la misión del día 1 del calendario de adviento y reclámala ese mismo día',own:()=>Object.values(S.adv||{}).some(v=>v&&v.k&&v.k.includes(1))},
-  {id:'elfo',n:'Gorro de elfo',how:'Cumple la misión del día 2 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',2)},
-  {id:'reno',n:'Cuernos de reno',how:'Cumple la misión del día 4 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',4)},
-  {id:'lana',n:'Gorro de lana con pompón',how:'Cumple la misión del día 8 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',8)},
-  {id:'acebo',n:'Corona de acebo',how:'Cumple la misión del día 9 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',9)},
-  {id:'copa',n:'Sombrero de copa navideño',how:'Cumple la misión del día 11 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',11)},
-  {id:'jengibre',n:'Gorro de jengibre',how:'Cumple la misión del día 16 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',16)},
-  {id:'corona',n:'Corona dorada',how:'Cumple la misión del día 18 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',18)},
-  {id:'halo',n:'Aureola de ángel',how:'Cumple la misión del día 19 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',19)},
-  {id:'caramelo',n:'Gorro de caramelo',how:'Cumple la misión del día 22 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',22)},
-  {id:'luces',n:'Gorro con lucecitas',how:'Cumple la misión del día 23 del calendario de adviento y reclama el miniregalo ese mismo día',own:()=>advHas('k',23)},
-  {id:'dorado',n:'Gorro dorado + aura',how:'Cumple la misión del día 24 del calendario de adviento y abre el regalo dorado ese mismo día',own:()=>advHas('g',24)}];
+  {id:'navidad',n:'Gorro navideño',how:'Calendario de adviento 2026 (día 1, ya terminado)',own:()=>Object.values(S.adv||{}).some(v=>v&&v.k&&v.k.includes(1))},
+  {id:'elfo',n:'Gorro de elfo',how:'Calendario de adviento 2026 (día 2, ya terminado)',own:()=>advHas('k',2)},
+  {id:'reno',n:'Cuernos de reno',how:'Calendario de adviento 2026 (día 4, ya terminado)',own:()=>advHas('k',4)},
+  {id:'lana',n:'Gorro de lana con pompón',how:'Calendario de adviento 2026 (día 8, ya terminado)',own:()=>advHas('k',8)},
+  {id:'acebo',n:'Corona de acebo',how:'Calendario de adviento 2026 (día 9, ya terminado)',own:()=>advHas('k',9)},
+  {id:'copa',n:'Sombrero de copa navideño',how:'Calendario de adviento 2026 (día 11, ya terminado)',own:()=>advHas('k',11)},
+  {id:'jengibre',n:'Gorro de jengibre',how:'Calendario de adviento 2026 (día 16, ya terminado)',own:()=>advHas('k',16)},
+  {id:'corona',n:'Corona dorada',how:'Calendario de adviento 2026 (día 18, ya terminado)',own:()=>advHas('k',18)},
+  {id:'halo',n:'Aureola de ángel',how:'Calendario de adviento 2026 (día 19, ya terminado)',own:()=>advHas('k',19)},
+  {id:'caramelo',n:'Gorro de caramelo',how:'Calendario de adviento 2026 (día 22, ya terminado)',own:()=>advHas('k',22)},
+  {id:'luces',n:'Gorro con lucecitas',how:'Calendario de adviento 2026 (día 23, ya terminado)',own:()=>advHas('k',23)},
+  {id:'dorado',n:'Gorro dorado + aura',how:'Calendario de adviento 2026 (día 24, ya terminado)',own:()=>advHas('g',24)}];
 const hatOwned=id=>{const h=HATS.find(x=>x.id===id);return !!h&&h.own()};
 const hatOf=(hat=S.hat)=>{if(hat==='')return '';if(hat&&hatOwned(hat))return hat;const o=HATS.filter(h=>h.own());return hat==null&&o.length?o[o.length-1].id:''};
 const hatA=id=>!S.hh&&HATS.some(h=>h.id===id)?` data-hat="${id}"`:'';
-/* ---------- Fondos de tarjeta (cosmético): se pintan detrás de tu tarjeta en amigos y ranking. Son los regalos semanales del calendario de adviento (días 7, 14 y 21).
+/* ---------- Fondos de tarjeta (cosmético): se pintan detrás de tu tarjeta en amigos y ranking. Los cuatro primeros son los regalos del calendario de adviento de 2026 (ya retirado): quien los ganó los conserva.
    S.bg: null = el último que hayas conseguido · '' = ninguno · id = ese fondo. Imágenes: bg-*.svg (ver style.css, [data-pbg]). */
 const advHas=(k,d)=>Object.values(S.adv||{}).some(v=>v&&Array.isArray(v[k])&&v[k].includes(d));
 const BGS=[
-  {id:'cabana',n:'Cabaña navideña',day:7,how:'Cumple la misión del día 7 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',7)},
-  {id:'luna',n:'Luna y trineo',day:14,how:'Cumple la misión del día 14 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',14)},
-  {id:'nevada',n:'Cabaña nevada (animado)',day:21,how:'Cumple la misión del día 21 del calendario de adviento y reclama el regalo ese mismo día',own:()=>advHas('g',21)},
-  {id:'dorado',n:'Banner dorado (animado)',day:24,how:'Cumple la misión del día 24 del calendario de adviento y abre el regalo dorado ese mismo día',own:()=>advHas('g',24)}];
+  {id:'cabana',n:'Cabaña navideña',day:7,how:'Calendario de adviento 2026 (día 7, ya terminado)',own:()=>advHas('g',7)},
+  {id:'luna',n:'Luna y trineo',day:14,how:'Calendario de adviento 2026 (día 14, ya terminado)',own:()=>advHas('g',14)},
+  {id:'nevada',n:'Cabaña nevada (animado)',day:21,how:'Calendario de adviento 2026 (día 21, ya terminado)',own:()=>advHas('g',21)},
+  {id:'dorado',n:'Banner dorado (animado)',day:24,how:'Calendario de adviento 2026 (día 24, ya terminado)',own:()=>advHas('g',24)}];
 const bgOwned=id=>{const b=BGS.find(x=>x.id===id);return !!b&&b.own()};
 const bgOf=(bg=S.bg)=>{if(bg==='')return '';if(bg&&bgOwned(bg))return bg;const o=BGS.filter(b=>b.own());return bg==null&&o.length?o[o.length-1].id:''};
 const bgA=id=>BGS.some(b=>b.id===id)?` data-pbg="${id}"`:'';
@@ -171,6 +171,9 @@ const applyProg=m=>{S.tb=m.tb;S.tot=m.tot;S.hist=m.hist;S.sess=m.sess;S.wk=m.wk;
 
 /* ---------- Persistencia (con migración de la v1 y validación) ----------
    flat=true: se ignoran los contadores y se toman los totales tal cual (ajuste manual desde admin, rev + 1). */
+/* Sesiones: t = qué hiciste (opcional) · tt = cuándo se escribió (entre dispositivos gana lo último) */
+const SES_MAX=140,sesTxt=v=>String(v||'').replace(/[\p{Cc}\s]+/gu,' ').trim().slice(0,SES_MAX);
+const sesKey=x=>x.at+'|'+x.s+'|'+x.d;
 function clean(p,flat){
   const b=blank(),o=p&&typeof p==='object'?p:{},legacy=flat||!(Number(o.fmt)>=2);
   b.rev=Math.max(0,Math.floor(Number(o.rev))||0);
@@ -207,10 +210,10 @@ function clean(p,flat){
     else w.b=wkNum(v);
     b.wk[k]=deriveWk(w)});
   const ws=o.ws;if(ws&&typeof ws==='object')Object.keys(ws).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&ws[k]).sort().slice(-12).forEach(k=>{b.ws[k]=1});
-  b.sess=(Array.isArray(o.sess??o.sessions)?(o.sess??o.sessions):[]).map(x=>({s:x.s??x.subjectId,d:num(x.d??x.durationSeconds,86400),at:x.at??(Date.parse(x.dateISO)||0),n:String(x.n??x.note??'').slice(0,60)})).filter(x=>IDS.includes(x.s)&&x.d>0).slice(0,50);
+  b.sess=(Array.isArray(o.sess??o.sessions)?(o.sess??o.sessions):[]).map(x=>({s:x.s??x.subjectId,d:num(x.d??x.durationSeconds,86400),at:x.at??(Date.parse(x.dateISO)||0),n:String(x.n??x.note??'').slice(0,60),...(num(x.tt,1e13)?{t:sesTxt(x.t),tt:num(x.tt,1e13)}:{})})).filter(x=>IDS.includes(x.s)&&x.d>0).slice(0,50);
   /* Quiz diario: dq = {'AAAA-MM-DD':'rej'|'win'|'lose'} (últimos 400 días) */
   if(o.dq&&typeof o.dq==='object')Object.keys(o.dq).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&['rej','win','lose'].includes(o.dq[k])).sort().slice(-400).forEach(k=>{b.dq[k]=o.dq[k]});
-  /* Calendario de adviento: adv = {'AAAA':{c:[días completados],g:[regalos abiertos]}} */
+  /* Calendario de adviento (retirado): adv se conserva porque de ahí salen los sombreros, los fondos y los reductores que ganó cada uno */
   if(o.adv&&typeof o.adv==='object')Object.keys(o.adv).filter(y=>/^\d{4}$/.test(y)).forEach(y=>{const v=o.adv[y]||{},f=a=>[...new Set((Array.isArray(a)?a:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=31))].sort((p,q)=>p-q);b.adv[y]={c:f(v.c),g:f(v.g),k:f(v.k),m:advMClean(v.m),a:advAClean(v.a)}});
   b.tg=tagClean(o.tg);b.tgh=o.tgh===true; /* etiqueta exclusiva (racha.js): texto y si está oculta */
   b.rw=rwClean(o.rw); /* recompensas de racha (racha.js) */
@@ -362,8 +365,8 @@ function toggle(){
   else{appOpenTime=Date.now();load2();S.run=S.sel;runClosed=0;audioCtx();start()}
   render();sync(true);save(true);liveMark();
 }
-/* Fusión del Quiz Diario: una respuesta (win/lose) gana a un rechazo; si hay dos respuestas distintas, se queda la de a. */
-const qzMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(k=>{const v=o[k],c=r[k];if(!c||(c==='rej'&&v!=='rej'))r[k]=v}));return r};
+/* Fusión del Quiz Diario: una respuesta (win/lose) gana a un rechazo; si hay dos respuestas distintas gana el acierto (siempre la misma, en cualquier orden: si no, cada dispositivo se quedaba con la suya). */
+const qzMerge=(a,b)=>{const r={};[a,b].forEach(o=>Object.keys(o||{}).forEach(k=>{const v=o[k],c=r[k];if(!c||(c==='rej'&&v!=='rej')||v==='win')r[k]=v}));return r};
 /* Al empezar se junta lo que haya guardado otra pestaña (fusión: nunca se pisa lo que ya hay en memoria) */
 function load2(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r)applyProg(mergeProg(S,clean(r)))}catch(e){}}
 function endSession(note){if(S.cur>=10){const at=S.curAt||Date.now();S.sess.unshift({s:S.run||S.sel,d:S.cur,at,n:note});S.sess=S.sess.slice(0,50);const w=wkRec(dk(wkStart(lnow(at))),true);if(!w.l||S.cur>w.l.d)w.l={d:S.cur,s:S.run||S.sel}}S.cur=0;S.curAt=0}
@@ -392,12 +395,12 @@ function stats(){
 /* Racha: un día suma si se estudia al menos 1 hora (QUAL, ajustada por el Quiz Diario con qual(k)). Si hoy aún no llegas a 1 h, la racha no se pierde: cuenta hasta ayer. */
 const QUAL=3600,QZ_MIN=300,dias=n=>n+(n===1?' día':' días');
 /* Segundos necesarios para que el día k sume a la racha: 1 h, 5 min menos si hoy acertaste el Quiz Diario, 5 min más si fallaste. */
-/* Minutos que te quitan los miniregalos del adviento para la racha del día k (S.adv[año].m = {'AAAA-MM-DD':minutos}, se aplican el día que se reclaman) */
+/* Reductores ganados en el calendario de adviento (retirado): S.adv[año].a = {día:'' (guardado) | 'AAAA-MM-DD' (activado ese día)} · S.adv[año].m = {'AAAA-MM-DD':minutos} */
 const advMClean=m=>{const r={};if(m&&typeof m==='object')Object.keys(m).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).forEach(k=>{const n=Math.round(Number(m[k]));if(n>0)r[k]=Math.min(60,n)});return r};
-/* Reductores guardados: a = {díaDelCalendario:'' (guardado, sin usar) | 'AAAA-MM-DD' (activado ese día)} */
 const advAClean=a=>{const r={};if(a&&typeof a==='object')Object.keys(a).forEach(d=>{const n=+d;if(Number.isInteger(n)&&n>=1&&n<=31)r[n]=/^\d{4}-\d{2}-\d{2}$/.test(a[d])?a[d]:''});return r};
-const advMin=k=>Object.values(S.adv||{}).reduce((a,v)=>a+((v&&v.m&&Number(v.m[k]))||0),0);
-const qual=k=>{const r=S.dq&&S.dq[k];return Math.max(600,QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)-(advMin(k)+rwMin(k))*60)};
+/* Segundos que hacen falta el día k: 1 h ± 5 min del Quiz Diario − los reductores activados (nunca menos de 10 min).
+   Un reductor de 60 min quita la hora entera: ese día la racha se completa sola, aunque no se estudie nada. */
+const qual=k=>{if(redFull(k))return 0;const r=S.dq&&S.dq[k];return Math.max(600,QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)-redMin(k)*60)};
 function streakCur(){
   let n=0;const d=lnow();if(day(dk(d))<qual(dk(d)))d.setDate(d.getDate()-1);
   const end=dk(d);while(day(dk(d))>=qual(dk(d))){n++;d.setDate(d.getDate()-1)}
@@ -405,7 +408,7 @@ function streakCur(){
 }
 function streakBest(cur){
   let best=0,run=0,prev=null;
-  Object.keys(S.hist).filter(k=>day(k)>=qual(k)).sort().forEach(k=>{
+  [...new Set([...Object.keys(S.hist),...redFullDays()])].filter(k=>day(k)>=qual(k)).sort().forEach(k=>{
     const[y,m,d]=k.split('-').map(Number),t=Date.UTC(y,m-1,d);
     run=prev!==null&&t-prev===864e5?run+1:1;prev=t;if(run>best)best=run});
   return Math.max(best,cur);

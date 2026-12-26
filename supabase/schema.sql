@@ -597,3 +597,53 @@ revoke all on function public.admin_anns(text), public.admin_ann_create(text, te
   public.admin_ann_set(text, bigint, boolean), public.admin_ann_delete(text, bigint) from public;
 grant execute on function public.admin_anns(text), public.admin_ann_create(text, text, text, text, jsonb, integer),
   public.admin_ann_set(text, bigint, boolean), public.admin_ann_delete(text, bigint) to anon, authenticated;
+
+-- 17. REACCIONES ENTRE AMIGOS (reacciones.js)
+--     Una reacción por persona, destinatario y día (el día cambia a las 4:00, hora de Madrid). emo = número de emoji, desde 0.
+--     Los clientes no tocan la tabla: solo pasan por las funciones. Se puede ejecutar varias veces sin problema.
+create table if not exists public.reactions (
+  day date not null,
+  from_uid uuid not null references auth.users(id) on delete cascade,
+  to_uid uuid not null references auth.users(id) on delete cascade,
+  emo smallint not null check (emo between 0 and 4),
+  ts timestamptz not null default now(),
+  primary key (day, from_uid, to_uid),
+  check (from_uid <> to_uid)
+);
+create index if not exists reactions_from_idx on public.reactions (from_uid);
+create index if not exists reactions_to_idx on public.reactions (to_uid);
+alter table public.reactions enable row level security;
+revoke all on public.reactions from anon, authenticated;
+
+create or replace function public._react_day() returns date
+language sql stable set search_path = public as $$
+  select ((now() at time zone 'Europe/Madrid') - interval '4 hours')::date;
+$$;
+
+-- Reacciones de hoy: f = quién, t = a quién, e = emoji, n = nombre de quien reacciona
+create or replace function public.react_list() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('f', r.from_uid, 't', r.to_uid, 'e', r.emo, 'n', p.nickname) order by r.ts), '[]'::jsonb)
+    from reactions r join profiles p on p.id = r.from_uid
+   where auth.uid() is not null and r.day = public._react_day();
+$$;
+
+-- Poner o cambiar (p_emo 0-4) o quitar (p_emo null) tu reacción de hoy a alguien
+create or replace function public.react_put(p_to uuid, p_emo integer default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare d date := public._react_day();
+begin
+  if auth.uid() is null or coalesce((auth.jwt()->>'is_anonymous')::boolean, false) then raise exception 'account required'; end if;
+  if p_to is null or p_to = auth.uid() or not exists (select 1 from profiles where id = p_to) then raise exception 'bad target'; end if;
+  delete from reactions where from_uid = auth.uid() and day < d - 7;
+  if p_emo is null then
+    delete from reactions where day = d and from_uid = auth.uid() and to_uid = p_to;
+  else
+    if p_emo not between 0 and 4 then raise exception 'bad emoji'; end if;
+    insert into reactions (day, from_uid, to_uid, emo) values (d, auth.uid(), p_to, p_emo)
+      on conflict (day, from_uid, to_uid) do update set emo = excluded.emo, ts = now();
+  end if;
+end $$;
+
+revoke all on function public._react_day(), public.react_list(), public.react_put(uuid, integer) from public, anon, authenticated;
+grant execute on function public.react_list(), public.react_put(uuid, integer) to authenticated;

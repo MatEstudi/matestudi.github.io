@@ -68,7 +68,26 @@ function hoursCard(){
 function sessCard(){
   const L=S.sess.slice(0,10),tk=dk(),yk=dk(addD(lnow(),-1));
   return `<h2>Sesiones recientes</h2><div class="card">${L.length?L.map(x=>{const k=dk(lnow(x.at)),dy=k===tk?'Hoy':k===yk?'Ayer':new Date(x.at).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
-    return `<div class="ses"><span><b style="color:${SUBJ[x.s].c}">${esc(SUBJ[x.s].n)}</b><br><small>${dy} · ${hhmm(x.at-x.d*1000)}–${hhmm(x.at)} · ${esc(x.n||'Libre')}</small></span><b>${hm(x.d)}</b></div>`}).join(''):'<div class="empty" style="padding:10px">Aún no hay sesiones. Se guardan al terminar una de al menos 10 s.</div>'}</div>`;
+    return `<div class="ses"><span><b style="color:${SUBJ[x.s].c}">${esc(SUBJ[x.s].n)}</b><br><small>${dy} · ${hhmm(x.at-x.d*1000)}–${hhmm(x.at)} · ${esc(x.n||'Libre')}</small><button type="button" class="sest${x.t?' has':''}" data-ses="${sesKey(x)}">${x.t?'📝 '+esc(x.t):'+ Añadir qué hiciste'}</button></span><b>${hm(x.d)}</b></div>`}).join(''):'<div class="empty" style="padding:10px">Aún no hay sesiones. Se guardan al terminar una de al menos 10 s.</div>'}</div>`;
+}
+/* ¿Qué has hecho en esta sesión? Sale al pulsar «Terminar» y al tocar una sesión reciente. Se guarda con tu progreso: no se publica en la comunidad. */
+function sesDlg(k,end){
+  const d=$('#dlg'),x=S.sess.find(o=>sesKey(o)===k);if(!x)return;
+  d.classList.remove('rwdlg');d.onclick=null;
+  d.innerHTML=`<h2>${end?'¿Qué has hecho?':'Qué hiciste'}</h2><div class="hint" style="text-align:left;margin:0 0 10px"><b style="color:${SUBJ[x.s].c}">${esc(SUBJ[x.s].n)}</b> · ${hm(x.d)}</div>
+  <textarea id="sest" rows="3" maxlength="${SES_MAX}" aria-label="Qué has hecho en esta sesión" placeholder="Ej.: hoja 3, ejercicios 1 al 5">${esc(x.t||'')}</textarea>
+  <small class="sm">Solo lo ves tú, en Estadísticas › Sesiones recientes.</small>
+  <div class="acts"><button type="button" class="ghost" id="sesn">${end?'Saltar':'Cancelar'}</button><button type="button" class="mini" id="sesy">Guardar</button></div>`;
+  d.open||d.showModal();
+  const go=()=>{const v=sesTxt($('#sest').value),o=S.sess.find(o=>sesKey(o)===k);d.close(); /* se busca otra vez: al sincronizar cambian los objetos */
+    if(o&&v!==(o.t||'')){o.t=v;o.tt=Math.max(Date.now(),(o.tt||0)+1);save(true);render();sync(true);toast(v?'📝 Guardado en tu sesión':'Texto borrado')}};
+  d.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.id==='sest'){e.preventDefault();go()}};
+  $('#sesn').onclick=()=>d.close();$('#sesy').onclick=go;$('#sest').focus();
+}
+/* «Terminar»: guarda la sesión y pregunta. En el descanso de un Pomodoro la sesión ya está guardada: se pregunta por esa. */
+function finishAsk(){
+  const had=S.cur>=10,brk=S.mode==='pomo'&&S.phase===1;finish();
+  const x=S.sess[0];if(!MINI&&x&&(had||(brk&&x.n==='Pomodoro'&&!x.t&&Date.now()-x.at<36e5)))sesDlg(sesKey(x),true);
 }
 function extraStats(st,tot){
   const todaySec=st.today,dayPct=Math.round(todaySec/86400*100);
@@ -84,7 +103,7 @@ function friend(m){
   const st=m.act?`<small class="live">Estudiando ${esc(m.act)}</small>${tagHtml(m)}`:m.on?'<small class="live">En línea</small>':`<small>Última conexión ${ago(m.seen)}</small>`;
   const sk=m.streak?`<span class="stk" title="Racha: ${dias(m.streak)} seguidos (mín. 1 h al día)">${FL}${m.streak}</span>`:'';
   return `<div class="card fc ${m.me?'me1':''}${rcCls(m)}${fireCls(m.streak)}"${pbgA(m)} style="${fireVar(m.streak)}">${natCard(m)?fireBg(m.streak):''}${irrFx(m)}<div class="m0"><div class="av ${m.on?'on':''}"${hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}</div>
-  <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b>${st}</div>${sk}${m.act&&m.since?`<div class="el" data-s="${m.since}" title="Tiempo en esta sesión">${clock((sNow()-m.since)/1000)}</div>`:''}</div>
+  <div class="n"><b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b>${st}</div>${reactHtml(m)}${sk}${m.act&&m.since?`<div class="el" data-s="${m.since}" title="Tiempo en esta sesión">${clock((sNow()-m.since)/1000)}</div>`:''}</div>
   <div class="fs"><div><b>${hm(m.daily)}</b><span>Hoy</span></div><div><b>${hm(m.weekly)}</b><span>Semana</span></div><div><b>${hm(m.total)}</b><span>Total</span></div></div></div>`;
 }
 
@@ -119,7 +138,7 @@ function trainBlock(ms,all){
   const pas=ms.filter(m=>m.act===AN);if(!pas.length)return '';
   const drv=pas.find(m=>m.id===topId),rest=pas.filter(m=>m!==drv).sort((a,b)=>a.total-b.total);
   const cell=(m,d,x)=>`<div class="av ${m.on?'on':''}"${d?'':hatA(m.hat)} style="background:${m.color}">${bb(m.nick)}${d?HAT:''}</div>
-    <b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b>${m.since?`<div class="el" data-s="${m.since}">${clock((sNow()-m.since)/1000)}</div>`:''}<small>${x}</small>`;
+    <b>${esc(m.nick)}${rkT(m.total)}${m.me?' (tú)':''}</b>${m.since?`<div class="el" data-s="${m.since}">${clock((sNow()-m.since)/1000)}</div>`:''}<small>${x}</small>${reactHtml(m)}`;
   const wagons=rest.map((m,k)=>`<div class="car" style="--i:${k}"><div class="cb"><div class="cw">${cell(m,false,'Total '+hm(m.total))}</div></div><i class="ch"></i>${WHEEL('w1')}${WHEEL('w2')}</div>`).join('');
   const dn=top&&topId?`${esc(top.nick)}${rkT(top.total)}${top.me?' (tú)':''}`:'';
   const cab=drv?cell(drv,true,'Maquinista · top 1'):`<div class="seat">🎩</div><small>Asiento vacío</small>`;
@@ -576,6 +595,7 @@ function settings(){
     :`<b>Sin cuenta</b><div class="hint" style="text-align:left;margin:2px 0 0">Crea una cuenta para guardar tu progreso y recuperarlo en cualquier dispositivo.</div>
     <div class="acts"><button class="mini" id="reg">Crear cuenta</button><button class="ghost" id="log">Entrar</button></div>`}</div>
   ${S.nick||acc?`<label for="pn">Nombre de usuario</label><input type="text" id="pn" value="${esc(S.nick)}" maxlength="20"${S.nick?'':' placeholder="Elige un nombre"'}><small class="sm" id="pn-hint"${S.nick?'':' style="color:#ef4444"'}>${!S.nick?'Tu nombre ya no está disponible: elige otro para volver a salir en el ranking. Tu progreso sigue guardándose en tu cuenta.':acc?'Tu nombre en el ranking. Cambia cuando quieras (si está libre).':'Es tu nombre en el ranking.'}</small><button type="button" class="ghost sm" id="pn-save" style="margin-top:6px">Guardar nombre</button>`:`<div class="hint" style="text-align:left;margin-top:12px">Tu nombre en el ranking es tu nombre de usuario: crea una cuenta para aparecer en la comunidad.</div>`}
+  <label>Reductores de racha</label>${redSection()}
   <label>Curso</label><div class="sjs">${Object.keys(GR).map(g=>`<button type="button" class="sj${crs.has(g)?' on':''}" data-cr="${g}" style="--c:var(--acc)">${GR[g].n}</button>`).join('')}</div>
   <label>Asignaturas</label><div class="subs">${Object.keys(GR).map(g=>`<div data-sgp="${g}"${crs.has(g)?'':' hidden'}><div class="sgh"><span>${GR[g].n}</span><button type="button" class="tgl" data-gt="${g}">Marcar todas</button></div><div class="sjs">${IDS.filter(i=>SUBJ[i].g===g).map(i=>`<button type="button" class="sj${subs.has(i)?' on':''}" data-sj="${i}" style="--c:${SUBJ[i].c}">${SUBJ[i].n}</button>`).join('')}</div></div>`).join('')}</div>
   <label>Color</label><div class="cols">${SPECTRUM.map(c=>`<button type="button" data-col="${c}" class="${c===S.color?'on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
@@ -639,7 +659,8 @@ document.addEventListener('click',e=>{
   if((x=q('[data-sub]'))){if(S.run)return toast('Pausa el cronómetro para cambiar de asignatura');S.sel=x.dataset.sub;save();liveMark();return render()}
   if(q('#full')){const m=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.notch;return m?m.postMessage('openFull'):window.open(location.pathname,'_blank')}
   if(q('#go')){initNotif(true);return toggle()}
-  if(q('#fin'))return finish();
+  if(q('#fin'))return finishAsk();
+  if((x=q('[data-ses]')))return sesDlg(x.dataset.ses);
   if(q('[data-rk]'))return rkOpen=!rkOpen,render();
   if((x=q('[data-mode]'))){if(S.run)return toast('Pausa el cronómetro para cambiar de modo');S.mode=x.dataset.mode;S.cur=0;S.phase=0;S.rem=POMO[0];save();liveMark();return render()}
   if((x=q('[data-range]')))return S.range=+x.dataset.range,save(),render();

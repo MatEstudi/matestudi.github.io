@@ -14,7 +14,7 @@ async function initFb(){
     fb.uid=session.user.id;fb.token=session.access_token;fb.acct=!session.user.is_anonymous;fb.ok=true;
     if(!fb.acct)runHold=0;
     if(fb.acct){await syncProgress(true);render();if(S.nick)await checkNick()}
-    syncListeners();liveInit();
+    syncListeners();liveInit();reactLoad(true);
   }catch(e){fb.ok=false;runHold=0;console.warn('Modo local:',e)}
 }
 /* Nombres únicos: nicks(key = nombre en minúsculas sin acentos ni espacios). Un nombre sin tocar durante 30 días queda libre. */
@@ -71,6 +71,7 @@ async function fetchUsers(){
     if(S.view==='group')softRender();
   }catch(e){console.warn('Perfiles:',e.message||e)}
   finally{usersBusy=false}
+  reactLoad();
 }
 /* Presencia en tiempo real */
 function openPres(){
@@ -84,7 +85,7 @@ function openPres(){
       if(p&&p.nickname)m[uid]={online:true,nickname:p.nickname,avatarColor:p.avatarColor,active:p.active||null,since:+p.since||0,lastSeen:Date.now()}});
     fb.pres=m;fb.presReady=true;
     if(S.view==='group')softRender();
-  }).subscribe(s=>{if(s==='SUBSCRIBED'&&presCh===ch){lastPrSig='';trackPres()}});
+  }).on('broadcast',{event:'react'},reactPing).subscribe(s=>{if(s==='SUBSCRIBED'&&presCh===ch){lastPrSig='';trackPres()}});
 }
 function closePres(){
   if(!presCh)return;const c=presCh;presCh=null;fb.pres={};fb.presReady=false;lastPrSig='';
@@ -234,8 +235,8 @@ function mergeProg(a,b){
   foldOld(r);
   r.ws={...(a.ws||{}),...(b.ws||{})};Object.keys(r.ws).sort().slice(0,-12).forEach(k=>delete r.ws[k]);
   r.dq=qzMerge(a.dq,b.dq);r.adv=advMerge(a.adv,b.adv);r.cof=cofMerge(a.cof,b.cof);r.rw=rwMerge(a.rw,b.rw);r.tl=tlMerge(a.tl,b.tl);
-  const seen=new Set();
-  r.sess=[...(a.sess||[]),...(b.sess||[])].filter(x=>{const q=x.at+'|'+x.s+'|'+x.d;if(seen.has(q))return false;seen.add(q);return true}).sort((p,q)=>q.at-p.at).slice(0,50);
+  const ses=new Map();[...(a.sess||[]),...(b.sess||[])].forEach(x=>{const q=sesKey(x),o=ses.get(q);if(!o||(x.tt||0)>(o.tt||0))ses.set(q,x)});
+  r.sess=[...ses.values()].sort((p,q)=>q.at-p.at).slice(0,50);
   recalcTot(r);
   return r;
 }
@@ -244,7 +245,10 @@ function mergeProg(a,b){
      si otro dispositivo escribió justo a la vez, se vuelve a leer y a fusionar, en vez de pisar lo suyo.
    - Al cerrar la app no da tiempo a eso: se deja una copia de lo último (stash) con progress_stash, que NO sustituye a los datos;
      se junta con ellos en la siguiente sincronización de cualquier dispositivo. Antes se sobrescribían los datos de la nube a ciegas. */
-let pgQ=Promise.resolve(),lastPg='',lastPgAt=0,pgOld=false,pgOkAt=0,pgBad=false,nickLost=false,lastStash='';
+let pgQ=Promise.resolve(),lastPg='',lastPgAt=0,pgOld=false,pgOkAt=0,pgBad=false,nickLost=false,lastStash='',pgPing=false; /* pgPing: al guardar, avisar a tus otros dispositivos abiertos (live.js) */
+const pgDone=()=>{pgOkAt=Date.now();pgBad=false;save(true);if(pgPing){pgPing=false;livePing()}return true};
+/* Lo que se ve de la racha: si al traer la nube cambia, hay que repintar */
+const stkSig=()=>[qual(dk()),day(dk()),streakCur().n,redList().filter(e=>!e.u).length,rwPending()].join('|');
 const progObj=()=>({cosAt:S.cosAt,tg:S.tg,tgh:S.tgh,fmt:2,tb:S.tb,tot:S.tot,hist:S.hist,sess:S.sess,wk:S.wk,ws:S.ws,goalD:S.goalD,goalW:S.goalW,nick:S.nick,color:S.color,subs:S.subs,crs:S.crs,pomo:S.pomo,eq:S.eq,hr:S.hr,hh:S.hh,pw:S.pw,pb:S.pb,hat:S.hat,bg:S.bg,dq:S.dq,adv:S.adv,cof:S.cof,rw:S.rw,tl:S.tl});
 /* Lo que cambia de un día para otro (los últimos n días y semanas): cabe en una petición keepalive aunque tengas años de historial */
 function stashObj(n){
@@ -273,7 +277,8 @@ function pgPull(row){
     const c=clean(row.data,true),ws={...S.ws,...c.ws};applyProg(c);S.ws=ws;S.rev=cr;stop();render();return}
   const c=clean(row.data);let m=mergeProg(S,c);
   if(row.stash&&typeof row.stash==='object')Object.values(row.stash).slice(0,50).forEach(x=>{if(x&&typeof x==='object')m=mergeProg(m,clean(x))});
-  applyProg(m);
+  const sg=stkSig();applyProg(m);
+  if(stkSig()!==sg){softRender();redRefresh()} /* antes los datos llegaban, pero la tarjeta de racha seguía enseñando lo viejo */
   /* lo que llevas puesto: si en otro dispositivo lo cambiaste después, se copia aquí */
   if((c.cosAt||0)>(S.cosAt||0)){const s0=cosSig();COS.forEach(k=>{S[k]=c[k]});S.cosAt=c.cosAt;if(cosSig()!==s0)render()}
   if(!S.nick&&!nickLost&&c.nick){S.nick=c.nick;S.color=c.color;S.bg=c.bg;S.subs=c.subs;S.crs=c.crs;S.goalD=c.goalD;S.goalW=c.goalW}
@@ -295,7 +300,7 @@ async function pushProg(force){
       fb.pulled=true;
       if(row&&row.data)pgPull(row);
       const o=progObj(),js=JSON.stringify(o),stashed=!!(row&&row.stash&&Object.keys(row.stash).length);
-      if(row&&js===lastPg&&!stashed){pgOkAt=Date.now();pgBad=false;save(true);return true}
+      if(row&&js===lastPg&&!stashed)return pgDone();
       const iso=new Date().toISOString();
       if(pgOld){const{error}=await sb.from('progress').upsert({uid:fb.uid,data:o,updated_at:iso},{onConflict:'uid'});if(error)throw error}
       else if(!row){const{error}=await sb.from('progress').insert({uid:fb.uid,data:o,updated_at:iso});
@@ -303,7 +308,7 @@ async function pushProg(force){
       else{const{data:up,error}=await sb.from('progress').update({data:o,stash:{},updated_at:iso}).eq('uid',fb.uid).eq('ver',row.ver).select('ver');
         if(error)throw error;
         if(!up||!up.length)continue} /* alguien escribió entre la lectura y la escritura: se vuelve a leer y fusionar */
-      lastPg=js;pgOkAt=Date.now();pgBad=false;save(true);return true;
+      lastPg=js;return pgDone();
     }
     throw new Error('demasiadas escrituras simultáneas, se reintentará');
   }catch(e){pgBad=true;console.warn('Progreso:',e.message||e);return false}
