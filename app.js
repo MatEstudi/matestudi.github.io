@@ -222,17 +222,17 @@ setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(e=>{
   if(r<=0){if(S.view==='group'&&S.gv==='wrap')render();return}
   const d=Math.floor(r/86400),p=n=>String(n).padStart(2,'0');
   e.textContent=(d?d+'d ':'')+p(Math.floor(r%86400/3600))+'h '+p(Math.floor(r%3600/60))+'m '+p(r%60)+'s'})},1000);
-function wrapData(st){const ids=IDS,gd=day;
+function wrapData(st){const ids=studyIds(),gd=day; /* asignaturas en las que estás apuntado (más «Otros») */
   const days=[...Array(7)].map((_,i)=>{const d=addD(st,i);return{d,n:DAYN[d.getDay()],t:gd(dk(d))}});
   const total=days.reduce((a,x)=>a+x.t,0),k=dk(st),w=S.wk&&S.wk[k],end=addD(st,7);
   const sub=ids.map(i=>({id:i,t:days.reduce((a,x)=>a+(S.hist[dk(x.d)]?.[i]||0),0)}));
-  const ss=S.sess.filter(x=>x.at>=st.getTime()+DAY_OFF&&x.at<end.getTime()+DAY_OFF);
+  const ss=S.sess.filter(x=>ids.includes(x.s)&&x.at>=st.getTime()+DAY_OFF&&x.at<end.getTime()+DAY_OFF);
   let hrs=w&&w.h.some(v=>v>0)?w.h:null,f=w?w.f:0,p=w?w.p:0;
   if(f+p===0){ss.forEach(x=>{x.n==='Pomodoro'?p+=x.d:f+=x.d})}
-  let lg=w&&w.l?{d:w.l.d,s:w.l.s}:null;
+  let lg=w&&w.l&&ids.includes(w.l.s)?{d:w.l.d,s:w.l.s}:null;
   ss.forEach(x=>{if(!lg||x.d>lg.d)lg={d:x.d,s:x.s,at:x.at}});
   if(lg&&!lg.at&&ss.length){const m=ss.find(x=>x.d===lg.d&&x.s===lg.s);if(m)lg.at=m.at}
-  const pdays=[...Array(7)].map((_,i)=>addD(st,-7+i)),psub=ids.map(i=>({id:i,t:pdays.reduce((a,d)=>a+(S.hist[dk(d)]?.[i]||0),0)})),prev=psub.reduce((a,x)=>a+x.t,0);
+  const pdays=[...Array(7)].map((_,i)=>addD(st,-7+i)),psub=ids.map(i=>({id:i,t:pdays.reduce((a,d)=>a+(S.hist[dk(d)]?.[i]||0),0)})),prev=pdays.reduce((a,d)=>a+gd(dk(d)),0);
   const wt={};Object.keys(S.hist).forEach(h=>{const[y,m,d]=h.split('-').map(Number),wk=dk(wkStart(new Date(y,m-1,d)));wt[wk]=(wt[wk]||0)+gd(h)});
   return{days,total,sub,hrs,f,p,lg,k,ss,prev,psub,wt};
 }
@@ -243,12 +243,12 @@ function wkSnap(st){
 }
 const wkSnaps=()=>{const c=wkStart(lnow());return[...Array(9)].map((_,i)=>wkSnap(addD(c,-7*i)))};
 function commParts(st){
-  const ids=IDS,k=dk(st),rows=[];
+  const ids=studyIds(),k=dk(st),rows=[];
   members().forEach(m=>{
     const w=m.me?wkSnap(st):(Array.isArray(fb.users[m.id]?.ww)?fb.users[m.id].ww.find(x=>x&&x.k===k):null);
     if(!w||!Array.isArray(w.s))return;
-    const sb=IDS.map((id,i)=>ids.includes(id)?num(w.s[i],604800):0);
-    rows.push({id:m.id,me:m.me,nick:m.nick,color:m.color,s:sb,t:sb.reduce((a,b)=>a+b,0),d:[...Array(7)].map((_,i)=>num((w.d||[])[i],86400))});
+    const s=IDS.map((_,i)=>num(w.s[i],604800)),sb=IDS.map((id,i)=>ids.includes(id)?s[i]:0);
+    rows.push({id:m.id,me:m.me,nick:m.nick,color:m.color,s:sb,t:s.reduce((a,b)=>a+b,0),d:[...Array(7)].map((_,i)=>num((w.d||[])[i],86400))});
   });
   if(!fb.ok||!rows.some(r=>!r.me))return null;
   const N=rows.length,tot=rows.reduce((a,r)=>a+r.t,0),act=rows.filter(r=>r.t>0),zero=N-act.length;
@@ -268,9 +268,9 @@ function commParts(st){
   }
   h+='\u0001';
   /* asignaturas */
-  const sb=IDS.map((id,i)=>({id,i,t:rows.reduce((a,r)=>a+r.s[i],0)})).filter(x=>ids.includes(x.id)),so=[...sb].sort((a,b)=>b.t-a.t),sr=so.filter(x=>x.id!==NOWRAP),st1=sr[0],st2=sr[sr.length-1],pr=x=>fmtN(x.t/tot*100)+'%';
+  const sb=IDS.map((id,i)=>({id,i,t:rows.reduce((a,r)=>a+r.s[i],0)})).filter(x=>ids.includes(x.id)),so=[...sb].sort((a,b)=>b.t-a.t),sr=so.filter(x=>x.id!==NOWRAP),st1=sr[0],st2=sr[sr.length-1],stot=sb.reduce((a,x)=>a+x.t,0),sp=c=>stot?c/stot*100:0,pr=x=>fmtN(sp(x.t))+'%';
   if(st1)h+=`<div class="w2"><div class="card wc"><small class="k">Comunidad · más estudiada</small><div class="big" style="font-size:18px;color:${SUBJ[st1.id].c}">${esc(SUBJ[st1.id].n)}</div><div class="cap">${hm(st1.t)} · ${pr(st1)}</div></div><div class="card wc"><small class="k">Comunidad · menos estudiada</small><div class="big" style="font-size:18px;color:${SUBJ[st2.id].c}">${esc(SUBJ[st2.id].n)}</div><div class="cap">${hm(st2.t)} · ${pr(st2)}</div></div></div>`;
-  h+=`<div class="card wc"><small class="k">Comunidad · reparto por asignatura</small><div class="split">${sb.filter(x=>x.t>0).map(x=>`<i style="width:${x.t/tot*100}%;background:${SUBJ[x.id].c}"></i>`).join('')}</div><div class="cap" style="margin-top:8px">${so.map(x=>`<span style="color:${SUBJ[x.id].c}">●</span> ${esc(SUBJ[x.id].n)} ${pr(x)}`).join(' · ')}</div></div>`;
+  h+=`<div class="card wc"><small class="k">Comunidad · reparto por asignatura</small><div class="split">${sb.filter(x=>x.t>0).map(x=>`<i style="width:${sp(x.t)}%;background:${SUBJ[x.id].c}"></i>`).join('')}</div><div class="cap" style="margin-top:8px">${so.map(x=>`<span style="color:${SUBJ[x.id].c}">●</span> ${esc(SUBJ[x.id].n)} ${pr(x)}`).join(' · ')}</div></div>`;
   /* campeones por asignatura */
   h+=`<div class="card wc"><span class="em">🏅</span><small class="k">Comunidad · campeones por asignatura</small>${sb.map(x=>{const b=[...rows].sort((p,q)=>q.s[x.i]-p.s[x.i]||p.nick.localeCompare(q.nick))[0];return `<div class="chr"><span style="color:${SUBJ[x.id].c};font-weight:600">${esc(SUBJ[x.id].n)}</span><span>${b.s[x.i]>0?esc(b.nick)+(b.me?' (tú)':'')+' · '+hm(b.s[x.i]):'Nadie'}</span></div>`}).join('')}</div>`;
   h+='\u0001';
