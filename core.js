@@ -499,5 +499,7 @@ function gStats(g){
 const gsOut=(st,sk,bs)=>{
   st=st||stats();sk=sk||streakCur();if(bs==null)bs=streakBest(sk.n);
   const dl=dayLogArr(),tl=noTl?null:tlOut();
-  return Object.fromEntries(userGroups().map((g,i)=>[g,{...(i||!tl?{}:{tl}),t:st.total,d:st.today,w:st.week,s:sk.n,e:sk.end,b:bs,q:S.eq==null?-1:S.eq,h:hatOf(),k:bgOf(),x:tagPub(),dl}]));
+  // gorro/fondo/etiqueta NO dependen del grupo: se calculan una sola vez (antes se repetían por grupo)
+  const h=hatOf(),k0=bgOf(),x=tagPub();
+  return Object.fromEntries(userGroups().map((g,i)=>[g,{...(i||!tl?{}:{tl}),t:st.total,d:st.today,w:st.week,s:sk.n,e:sk.end,b:bs,q:S.eq==null?-1:S.eq,h,k:k0,x,dl}]));
 };
