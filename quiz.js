@@ -142,7 +142,7 @@ function qzAnswer(i){
   d.querySelectorAll('.qzop').forEach((b,j)=>{b.disabled=true;if(j===p.c)b.classList.add('ok');else if(j===i)b.classList.add('bad')});
   $('#qzr').innerHTML=`<div class="qzres ${ok?'ok':'bad'}"><b>${ok?'¡Correcto!':'No era esa.'}</b> ${ok?'Hoy necesitas 5 minutos menos':'Hoy necesitas 5 minutos más'} para la racha: <b>${hm(qual(k))}</b>.<br><span>${esc(p.e)}</span></div>`;
   $('#qza').innerHTML='<button type="button" class="mini" data-qz="close">Continuar</button>';
-  save(true);if(typeof sync==='function')sync(true);if(typeof syncProgress==='function')syncProgress(true);
+  save(true);if(typeof sync==='function')sync(true);
   render();
 }
 function qzClick(e){
