@@ -454,7 +454,13 @@ const CG_MIN=8,CG_MAX=24,CG_PUSH=.9,CG_EASE=.1,CG_DYN='2026-12-25',CG_LOOK=45;
 function cgHash(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);h^=h>>>13;h=Math.imul(h,3266489909);h^=h>>>16;return h>>>0}
 const cgOld=k=>16+cgHash('mates-'+k)%10; /* meta antigua, en horas */
 function dayLogArr(){const o=[],d=lnow();for(let i=0;i<CG_LOOK;i++){const k=dk(d),t=day(k);if(t>0)o.push(k+':'+Math.min(1440,Math.floor(t/60)));d.setDate(d.getDate()-1)}return o}
-function parseDl(a){const o={};(Array.isArray(a)?a:[]).slice(0,CG_LOOK+5).forEach(x=>{const p=String(x).split(':');if(/^\d{4}-\d{2}-\d{2}$/.test(p[0]))o[p[0]]=num(p[1],1440)});return o}
+const dlCache=new WeakMap();
+function parseDl(a){
+  if(!Array.isArray(a))return {};
+  let o=dlCache.get(a);if(o)return o;
+  o={};a.slice(0,CG_LOOK+5).forEach(x=>{const p=String(x).split(':');if(/^\d{4}-\d{2}-\d{2}$/.test(p[0]))o[p[0]]=num(p[1],1440)});
+  dlCache.set(a,o);return o;
+}
 /* Meta (horas) y días seguidos sin llegar antes de cada día, del más antiguo a hoy. secOf(día) = segundos de toda la comunidad. */
 function cgPlan(secOf){
   const keys=[],d0=lnow();d0.setDate(d0.getDate()-CG_LOOK);

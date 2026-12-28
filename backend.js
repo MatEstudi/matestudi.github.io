@@ -462,9 +462,9 @@ function members(){
     if(!u.nickname||!NICK_RE.test(String(u.nickname)))return;
     if(!u.online&&now-(u.updatedAt||0)>30*864e5)return;           // usuarios fantasma
     const extra=(!me&&u.online&&u.active)?Math.min(STUDY_TTL,Math.max(0,(now+off-(Math.max(+u.updatedAt||0,+u.since||0)||now+off))/1000)):0; // frescura de datos ajenos
-    const gs0=u.gs?Object.values(u.gs)[0]:null,globalDl=gs0?.dl,gq=Number(gs0?.q),gh=gs0?.h||'',gk=gs0?.k||'',gx=tagClean(gs0?.x||'');
+    const gs0=u.gs?Object.values(u.gs)[0]:null,globalDl=gs0?.dl,gq=Number(gs0?.q),gh=gs0?.h||'',gk=gs0?.k||'',gx=tagClean(gs0?.x||''),ls=liveStreak(u);
     out.push({tag:gx,hat:hatIds.has(gh)?gh:'',bg:bgIds.has(gk)?gk:'',eq:Number.isInteger(gq)&&gq>=0?gq:null,id,me,nick:String(u.nickname).slice(0,20),color:COLORS.includes(u.avatarColor)?u.avatarColor:COLORS[0],on:!!u.online,act:u.online?u.active:null,since:+u.since||0,seen:+u.lastSeen||+u.updatedAt||0,
       daily:(u.todayDateKey===tk?num(u.todaySeconds,86400):0)+extra,weekly:(u.weekStartKey===wk?num(u.weeklySeconds):0)+extra,total:num(u.totalSeconds)+extra,
-      streak:liveStreak(u),best:Math.max(num(u.bestStreak,36500),liveStreak(u)),dl:parseDl(globalDl)});
+      streak:ls,best:Math.max(num(u.bestStreak,36500),ls),dl:parseDl(globalDl)});
   });return out;
 }
