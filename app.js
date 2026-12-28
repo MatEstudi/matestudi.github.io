@@ -47,12 +47,12 @@ function statsView(){
   const vals=ds.map(d=>day(dk(d))),pastN=ds.filter(d=>d<=td).length,dm1=d=>d.toLocaleDateString('es',{day:'numeric',month:'short'});
   const rl=n===30?ds[0].toLocaleDateString('es',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase()):`${n?'Semana':'Últimos 7 días:'} del ${dm1(ds[0])} al ${dm1(ds[6])}`.replace('días: del','días:');
   const mx=Math.max(gD,...vals),act=vals.filter(v=>v>0),avg=act.length?act.reduce((a,b)=>a+b,0)/act.length:0,hit=vals.filter(v=>v>=gD).length;
-  const rec=Object.values(S.hist).reduce((m,v)=>Math.max(m,v.t),0),tot=Math.max(1,st.total);
+  const tot=Math.max(1,st.total);
   const lbl=(d,i)=>n<30?'DLMXJVS'[d.getDay()]:(d.getDate()===1||d.getDate()%5===0||d.getTime()===td.getTime()?d.getDate():'');
-  const w0=dk(addD(td,-6)),sx=Object.fromEntries(IDS.map(i=>[i,{d:0,b:0,w:0}]));
-  Object.entries(S.hist).forEach(([k,v])=>IDS.forEach(i=>{const t=v[i]||0;if(t>0){const x=sx[i];x.d++;if(t>x.b)x.b=t;if(k>=w0)x.w+=t}}));
+  const w0=dk(addD(td,-6)),sx=Object.fromEntries(IDS.map(i=>[i,{d:0,b:0,w:0}]));let rec=0;
+  Object.entries(S.hist).forEach(([k,v])=>{const rt=v.t||0;if(rt>rec)rec=rt;IDS.forEach(i=>{const t=v[i]||0;if(t>0){const x=sx[i];x.d++;if(t>x.b)x.b=t;if(k>=w0)x.w+=t}})});
   const sxt=i=>{const x=sx[i];return `<small class="sx">${x.d?`${x.d} ${x.d===1?'día':'días'} · media ${hm(S.tot[i]/x.d)} por día · mejor día ${hm(x.b)} · últimos 7 días ${hm(x.w)}`:'Sin estudio todavía'}</small>`};
-  return rankCard()+(rkOpen?ranksList():'')+`<div class="hd"><h2>Constancia</h2>${pill('range',[[0,'Últimos 7 días'],[7,'Semanal'],[30,'Mensual']],n,'data-range')}</div>
+  return rankCard(st.total)+(rkOpen?ranksList(st.total):'')+`<div class="hd"><h2>Constancia</h2>${pill('range',[[0,'Últimos 7 días'],[7,'Semanal'],[30,'Mensual']],n,'data-range')}</div>
   <div class="card"><div class="hint" style="margin:0 0 12px;text-align:left;font-weight:600">${rl}</div><div class="week" style="gap:${n>7?3:8}px">${ds.map((d,i)=>`<div class="${d.getTime()===td.getTime()?'td':''}" data-wd="${dk(d)}" role="button" tabindex="0"><p><i class="stat-bar" data-val="${hm(vals[i])}" data-day="${dk(d)}" style="height:${vals[i]/mx*100}%;opacity:${d>td?.12:vals[i]>=gD?1:.55}">${IDS.map(s=>{const v=S.hist[dk(d)]?.[s]||0;return v?`<b style="flex:${v} 1 0;background:${SUBJ[s].c}"></b>`:''}).join('')}</i></p><span>${lbl(d,i)}</span></div>`).join('')}</div>
   <div class="hint">Las barras intensas alcanzaron tu meta diaria (${hit} de ${pastN} ${pastN===1?'día':'días'} hasta hoy).</div></div>
   <h2>Resumen</h2>
@@ -186,15 +186,17 @@ const RKDECO=['',
   `<div class="dc gr"></div><svg class="dc" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 120H370" stroke="#fff" stroke-width="2" opacity=".4"/><path class="cv" pathLength="1" d="M-10 120C20 50 60 50 90 120S150 190 180 120 240 50 270 120 330 190 370 120" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".42"/><path class="cv2" pathLength="1" d="M-10 120C20 50 60 50 90 120S150 190 180 120 240 50 270 120 330 190 370 120" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`,
   `<svg class="dc" viewBox="0 0 250 250" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M10 125H240M125 10V240" stroke-opacity=".5" stroke-width="1.5"/><path d="M233 119l7 6-7 6M119 17l6-7 6 7" stroke-opacity=".6" stroke-width="1.5"/><circle cx="125" cy="125" r="82" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 5"/></g><g fill="#fff" fill-opacity=".85" style="font:italic 600 13px var(--f1)"><text x="226" y="114">Re</text><text x="133" y="22">Im</text></g><g class="orb"><path d="M125 125H207" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="207" cy="125" r="9" fill="#fff" fill-opacity=".25"/><circle cx="207" cy="125" r="5" fill="#fff"/></g></svg>`];
 let rkOpen=false;
-function rankCard(){
-  const tot=stats().total,ri=rankOf(tot),r=RANKS[ri],nx=RANKS[ri+1],vi=ri; /* en Estadísticas la tarjeta lleva siempre el fondo de tu rango (no la tarjeta ni el banner equipados) */
+function rankCard(tot){
+  if(tot==null)tot=stats().total;
+  const ri=rankOf(tot),r=RANKS[ri],nx=RANKS[ri+1],vi=ri; /* en Estadísticas la tarjeta lleva siempre el fondo de tu rango (no la tarjeta ni el banner equipados) */
   const pr=nx?Math.min(100,(tot-r.h*3600)/((nx.h-r.h)*3600)*100):100;
   return `<div class="card rk k${vi} bg${vi}" data-s="${r.s}" data-rk="1">${RKDECO[vi]}<small class="k">Tu rango</small><div class="sym">${r.s}</div><div class="big">${r.n}</div><div class="cap">${r.d}</div>
     <div class="rkp"><i style="width:${pr}%"></i></div>
     <div class="cap" style="margin-top:8px">${nx?`${hm(tot)} de ${nx.h} h · te faltan ${hm(nx.h*3600-tot)} para <span class="rkms">${nx.s}</span> ${nx.n}`:`${hm(tot)} estudiadas · has llegado al rango máximo`}</div><div class="cap" style="margin-top:6px;opacity:.75">${rkOpen?'▴ Ocultar rangos':'▾ Ver todos los rangos'}</div></div>`;
 }
-function ranksList(){
-  const ri=rankOf(stats().total);
+function ranksList(tot){
+  if(tot==null)tot=stats().total;
+  const ri=rankOf(tot);
   return `<div class="rkl">${RANKS.map((x,i)=>`<div class="card rkr${i>ri?' rlk':''}${i===ri?' cu':''}"><div class="rkb bg${i}">${x.s}</div><div class="n"><b>${x.n}</b><small>${x.h?x.h+' h de estudio':'Rango inicial'}</small></div><span class="rks">${i<ri?'✓ Conseguido':i===ri?'Actual':'🔒'}</span></div>`).join('')}</div>`;
 }
 /* ---------- Recap: semana de sábado a viernes; se desbloquea el viernes a las 14:00 ---------- */
@@ -243,15 +245,16 @@ function wkSnap(st){
   const sn=sb.map(v=>num(v,604800));return{k:dk(st),t:sn.reduce((a,b)=>a+b,0),s:sn,d:ks.map(k=>num(day(k),86400)),dg:Object.fromEntries(Object.keys(GR).map(g=>[g,ks.map(k=>num(dayG(g,k),86400))]))};
 }
 const wkSnaps=()=>{const c=wkStart(lnow());return[...Array(9)].map((_,i)=>wkSnap(addD(c,-7*i)))};
-function commParts(st){
+function commParts(st,ms){
+  if(!fb.ok)return null;
   const ids=studyIds(),k=dk(st),rows=[];
-  members().forEach(m=>{
+  (ms||members()).forEach(m=>{
     const w=m.me?wkSnap(st):(Array.isArray(fb.users[m.id]?.ww)?fb.users[m.id].ww.find(x=>x&&x.k===k):null);
     if(!w||!Array.isArray(w.s))return;
     const s=IDS.map((_,i)=>num(w.s[i],604800)),sb=IDS.map((id,i)=>ids.includes(id)?s[i]:0);
     rows.push({id:m.id,me:m.me,nick:m.nick,color:m.color,s:sb,t:s.reduce((a,b)=>a+b,0),d:[...Array(7)].map((_,i)=>num((w.d||[])[i],86400))});
   });
-  if(!fb.ok||!rows.some(r=>!r.me))return null;
+  if(!rows.some(r=>!r.me))return null;
   const N=rows.length,tot=rows.reduce((a,r)=>a+r.t,0),act=rows.filter(r=>r.t>0),zero=N-act.length;
   if(!act.length)return null;
   const avg=tot/act.length,by=[...act].sort((a,b)=>b.t-a.t||a.nick.localeCompare(b.nick)),top=by[0],low=by[by.length-1];
@@ -273,14 +276,15 @@ function commParts(st){
   if(st1)h+=`<div class="w2"><div class="card wc"><small class="k">Comunidad · más estudiada</small><div class="big" style="font-size:18px;color:${SUBJ[st1.id].c}">${esc(SUBJ[st1.id].n)}</div><div class="cap">${hm(st1.t)} · ${pr(st1)}</div></div><div class="card wc"><small class="k">Comunidad · menos estudiada</small><div class="big" style="font-size:18px;color:${SUBJ[st2.id].c}">${esc(SUBJ[st2.id].n)}</div><div class="cap">${hm(st2.t)} · ${pr(st2)}</div></div></div>`;
   h+=`<div class="card wc"><small class="k">Comunidad · reparto por asignatura</small><div class="split">${sb.filter(x=>x.t>0).map(x=>`<i style="width:${sp(x.t)}%;background:${SUBJ[x.id].c}"></i>`).join('')}</div><div class="cap" style="margin-top:8px">${so.map(x=>`<span style="color:${SUBJ[x.id].c}">●</span> ${esc(SUBJ[x.id].n)} ${pr(x)}`).join(' · ')}</div></div>`;
   /* campeones por asignatura */
-  h+=`<div class="card wc"><span class="em">🏅</span><small class="k">Comunidad · campeones por asignatura</small>${sb.map(x=>{const b=[...rows].sort((p,q)=>q.s[x.i]-p.s[x.i]||p.nick.localeCompare(q.nick))[0];return `<div class="chr"><span style="color:${SUBJ[x.id].c};font-weight:600">${esc(SUBJ[x.id].n)}</span><span>${b.s[x.i]>0?esc(b.nick)+(b.me?' (tú)':'')+' · '+hm(b.s[x.i]):'Nadie'}</span></div>`}).join('')}</div>`;
+  const best={};rows.forEach(r=>sb.forEach(x=>{const b=best[x.i];if(!b||r.s[x.i]>b.s[x.i]||(r.s[x.i]===b.s[x.i]&&r.nick.localeCompare(b.nick)<0))best[x.i]=r}));
+  h+=`<div class="card wc"><span class="em">🏅</span><small class="k">Comunidad · campeones por asignatura</small>${sb.map(x=>{const b=best[x.i];return `<div class="chr"><span style="color:${SUBJ[x.id].c};font-weight:600">${esc(SUBJ[x.id].n)}</span><span>${b.s[x.i]>0?esc(b.nick)+(b.me?' (tú)':'')+' · '+hm(b.s[x.i]):'Nadie'}</span></div>`}).join('')}</div>`;
   h+='\u0001';
   /* días */
   const dd=[...Array(7)].map((_,i)=>({n:DAYN[addD(st,i).getDay()],t:rows.reduce((a,r)=>a+r.d[i],0)})),dso=[...dd].sort((a,b)=>b.t-a.t),dz=dd.filter(x=>!x.t),dlo=dso[dso.length-1];
   h+=`<div class="w2"><div class="card wc"><small class="k">Comunidad · día más fuerte</small><div class="big" style="font-size:20px">${cap1(dso[0].n)}</div><div class="cap">${hm(dso[0].t)} entre todos</div></div><div class="card wc"><small class="k">Comunidad · día más flojo</small><div class="big" style="font-size:20px">${dz.length>1?dz.length+' días':cap1(dlo.n)}</div><div class="cap">${dz.length>1?'Sin estudiar: '+dz.map(x=>x.n).join(', '):dz.length?'Nadie estudió':hm(dlo.t)+' entre todos'}</div></div></div>`;
   const[a,b,c]=h.split('\u0001');return{a,b,c};
 }
-function wrapView(){
+function wrapView(ms){
   wrapLast=null;
   const now=new Date(),cs=wkStart(lnow()),ut=addD(cs,6);ut.setHours(14,0,0,0);if(WRAP_SECS){wrapT0=wrapT0||Date.now()+WRAP_SECS*1000;ut.setTime(wrapT0)}const unl=now>=ut,latest=unl?cs:addD(cs,-7);
   wrapOff=Math.min(7,Math.max(0,wrapOff));
@@ -294,7 +298,7 @@ function wrapView(){
   h+=`<div class="wnav"><button data-wo="1" aria-label="Semana anterior" ${wrapOff>=7?'disabled':''}>‹</button><div style="text-align:center"><b>Semana del ${dm(st)} al ${dm(en)}</b><div class="hint" style="margin:0">Sábado a viernes</div></div><button data-wo="-1" aria-label="Semana siguiente" ${wrapOff<=0?'disabled':''}>›</button></div>`;
   const D=wrapData(st);
   if(!D.total)return h+`<div class="card empty">No estudiaste esta semana, así que no hay Recap.<br>La próxima será.</div>`;
-  const act=D.days.filter(x=>x.t>0).length,C=commParts(st);
+  const act=D.days.filter(x=>x.t>0).length,C=commParts(st,ms);
   const pend=unl&&wrapOff===0&&(wrapReveal||!(S.ws&&S.ws[D.k])); /* listo pero aún sin ver: solo el botón, el resumen sale al terminar las tarjetas */
   if(pend)h=`<div class="card lockc"><div class="lkc">🎬</div><small class="k">Semana del ${dm(st)} al ${dm(en)}</small><div class="big">Tu Recap ya está listo</div><button type="button" class="mini" data-wrep="1">Comenzar</button></div>`+h;
   else h+=`<div style="text-align:center;margin:0 0 12px"><button type="button" class="ghost" data-wrep="1">▶ Ver las tarjetas una a una</button></div>`;
@@ -431,7 +435,7 @@ const GV=[['friends','Amigos'],['rank','Ranking'],['comm','Objetivo'],['wrap','R
 function group(){
   const ms=members();
   let h=pill('gv',GV,S.gv,'data-gv','full');
-  if(S.gv==='wrap')return h+wrapView();
+  if(S.gv==='wrap')return h+wrapView(ms);
   if(!S.nick)h+=`<div class="card" style="margin-bottom:14px;text-align:center">Crea una cuenta para aparecer en la comunidad: tu nombre de usuario será tu nombre en el ranking.<div class="ctl"><button class="mini" data-reg="1">Crear cuenta</button></div></div>`;
   if(!fb.ok)h+=`<div class="hint" style="margin-bottom:10px">Sin conexión: la comunidad no está disponible, pero tu cronómetro funciona igual.</div>`;
   if(S.gv==='comm')return h+commView(ms);

@@ -457,7 +457,9 @@ function dayLogArr(){const o=[],d=lnow();for(let i=0;i<CG_LOOK;i++){const k=dk(d
 function parseDl(a){const o={};(Array.isArray(a)?a:[]).slice(0,CG_LOOK+5).forEach(x=>{const p=String(x).split(':');if(/^\d{4}-\d{2}-\d{2}$/.test(p[0]))o[p[0]]=num(p[1],1440)});return o}
 /* Meta (horas) y días seguidos sin llegar antes de cada día, del más antiguo a hoy. secOf(día) = segundos de toda la comunidad. */
 function cgPlan(secOf){
-  const keys=[...Array(CG_LOOK+1)].map((_,i)=>{const d=lnow();d.setDate(d.getDate()-(CG_LOOK-i));return dk(d)}),tot=keys.map(secOf),goal={},miss={};
+  const keys=[],d0=lnow();d0.setDate(d0.getDate()-CG_LOOK);
+  for(let i=0;i<=CG_LOOK;i++){keys.push(dk(d0));d0.setDate(d0.getDate()+1)}
+  const tot=keys.map(secOf),goal={},miss={};
   let n=0;
   keys.forEach((k,i)=>{
     let g;
@@ -469,7 +471,7 @@ function cgPlan(secOf){
   return {goal,miss};
 }
 function commStats(ms){
-  const k0=dk(),secOf=k=>ms.reduce((a,m)=>a+(k===k0?m.daily:((m.dl||{})[k]||0)*60),0),P=cgPlan(secOf),ok=k=>secOf(k)>=P.goal[k]*3600;
+  const k0=dk(),secs={},secOf=k=>secs[k]!=null?secs[k]:(secs[k]=ms.reduce((a,m)=>a+(k===k0?m.daily:((m.dl||{})[k]||0)*60),0)),P=cgPlan(secOf),ok=k=>secOf(k)>=P.goal[k]*3600;
   const today=secOf(k0),done=ok(k0);
   let n=0;const d=lnow();if(!done)d.setDate(d.getDate()-1);
   while(n<CG_LOOK&&ok(dk(d))){n++;d.setDate(d.getDate()-1)}
