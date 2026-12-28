@@ -58,6 +58,20 @@ function redFullDays(){
   return s;
 }
 const redFull=k=>redFullDays().has(k);
+/* Una sola pasada por los reductores para calcular la racha de varios días (streakCur/streakBest/paint). */
+function redCtx(){
+  const full=new Set(),mins={};
+  Object.values(S.adv||{}).forEach(v=>{
+    if(!v)return;
+    const a=v.a||{},m=v.m||{},sum={},keys=new Set();
+    Object.keys(a).forEach(d=>{const ad=ADV_RED[d];if(!ad)return;const k=a[d];if(!k)return;keys.add(k);sum[k]=(sum[k]||0)+ad;if(ad>=RED_MAX)full.add(k)});
+    Object.keys(m).forEach(k=>{keys.add(k);if((Number(m[k])||0)>=RED_MAX)full.add(k)});
+    keys.forEach(k=>{const n=Math.max(Number(m[k])||0,sum[k]||0);if(n)mins[k]=(mins[k]||0)+n});
+  });
+  ((S.rw&&S.rw.r)||[]).forEach(e=>{if(!e||!e.u)return;if(e.m>=RED_MAX)full.add(e.u);mins[e.u]=(mins[e.u]||0)+e.m});
+  return{full,mins};
+}
+const qualCtx=(k,c)=>{if(c.full.has(k))return 0;const r=S.dq&&S.dq[k];return Math.max(600,QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)-(c.mins[k]||0)*60)};
 const redOn=()=>day(dk())>=qual(dk()); /* hoy ya cuenta para la racha */
 const redFits=m=>m>=RED_MAX||redMin(dk())+m<=RED_MAX;
 /* Antes de gastar o reclamar algo se trae lo último de la nube (máx. 5 s): así no se gasta dos veces lo mismo desde dos dispositivos */

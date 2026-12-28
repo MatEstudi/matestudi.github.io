@@ -400,15 +400,15 @@ const advMClean=m=>{const r={};if(m&&typeof m==='object')Object.keys(m).filter(k
 const advAClean=a=>{const r={};if(a&&typeof a==='object')Object.keys(a).forEach(d=>{const n=+d;if(Number.isInteger(n)&&n>=1&&n<=31)r[n]=/^\d{4}-\d{2}-\d{2}$/.test(a[d])?a[d]:''});return r};
 /* Segundos que hacen falta el día k: 1 h ± 5 min del Quiz Diario − los reductores activados (nunca menos de 10 min).
    Un reductor de 60 min quita la hora entera: ese día la racha se completa sola, aunque no se estudie nada. */
-const qual=k=>{if(redFull(k))return 0;const r=S.dq&&S.dq[k];return Math.max(600,QUAL+(r==='win'?-QZ_MIN:r==='lose'?QZ_MIN:0)-redMin(k)*60)};
+const qual=k=>qualCtx(k,redCtx());
 function streakCur(){
-  let n=0;const d=lnow();if(day(dk(d))<qual(dk(d)))d.setDate(d.getDate()-1);
-  const end=dk(d);while(day(dk(d))>=qual(dk(d))){n++;d.setDate(d.getDate()-1)}
+  const c=redCtx();let n=0;const d=lnow();let k=dk(d);if(day(k)<qualCtx(k,c)){d.setDate(d.getDate()-1);k=dk(d)}
+  const end=k;while(day(k)>=qualCtx(k,c)){n++;d.setDate(d.getDate()-1);k=dk(d)}
   return{n,end:n?end:''};
 }
 function streakBest(cur){
-  let best=0,run=0,prev=null;
-  [...new Set([...Object.keys(S.hist),...redFullDays()])].filter(k=>day(k)>=qual(k)).sort().forEach(k=>{
+  const c=redCtx();let best=0,run=0,prev=null;
+  [...new Set([...Object.keys(S.hist),...c.full])].filter(k=>day(k)>=qualCtx(k,c)).sort().forEach(k=>{
     const[y,m,d]=k.split('-').map(Number),t=Date.UTC(y,m-1,d);
     run=prev!==null&&t-prev===864e5?run+1:1;prev=t;if(run>best)best=run});
   return Math.max(best,cur);
