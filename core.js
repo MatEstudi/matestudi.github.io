@@ -130,9 +130,9 @@ function checkIdleApp(now){
 }
 function checkDailyRank(){
   if(!fb.ok||!fb.users||!S.nick)return;
-  const me=members().find(m=>m.me);
+  const ms=members(),me=ms.find(m=>m.me);
   if(!me)return;
-  const others=members().filter(m=>!m.me&&m.daily>0).sort((a,b)=>b.daily-a.daily);
+  const others=ms.filter(m=>!m.me&&m.daily>0).sort((a,b)=>b.daily-a.daily);
   if(!others.length)return;
   const myRank=1+others.filter(m=>m.daily>me.daily).length;
   if(lastDailyRank!==null&&myRank>lastDailyRank&&Date.now()-lastRankNotif>300000){
@@ -488,7 +488,8 @@ function gStats(g){
   return{total:st.total,today:st.today,week:st.week,streak:sk.n,streakEnd:sk.end,best:streakBest(sk.n),dl:dayLogArr()};
 }
 /* Lo que se publica en el perfil: estadísticas globales (misma para todos los grupos) */
-const gsOut=()=>{
-  const st=stats(),sk=streakCur();
-  return Object.fromEntries(userGroups().map((g,i)=>[g,{...(i||noTl?{}:{tl:tlOut()}),t:st.total,d:st.today,w:st.week,s:sk.n,e:sk.end,b:sk.best,q:S.eq==null?-1:S.eq,h:hatOf(),k:bgOf(),x:tagPub(),dl:dayLogArr()}]));
+const gsOut=(st,sk,bs)=>{
+  st=st||stats();sk=sk||streakCur();if(bs==null)bs=streakBest(sk.n);
+  const dl=dayLogArr(),tl=noTl?null:tlOut();
+  return Object.fromEntries(userGroups().map((g,i)=>[g,{...(i||!tl?{}:{tl}),t:st.total,d:st.today,w:st.week,s:sk.n,e:sk.end,b:bs,q:S.eq==null?-1:S.eq,h:hatOf(),k:bgOf(),x:tagPub(),dl}]));
 };

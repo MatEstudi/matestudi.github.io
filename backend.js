@@ -140,7 +140,7 @@ const presRow=r=>({online:r.online,active:r.active,since:r.since,last_seen:r.las
 function profRow(final,stay){
   const now=Date.now(),iso=new Date(now).toISOString(),st=stats(),a=liveActive(),sk=streakCur(),bs=streakBest(sk.n);
   let ww=[];try{ww=wkSnaps()}catch(e){}
-  const gs=gsOut();
+  const gs=gsOut(st,sk,bs);
   const online=stay||(!final&&!(document.hidden&&!S.run));
   const row={nickname:S.nick,avatar_color:S.color,total_seconds:st.total,today_seconds:num(st.today,86400),today_date_key:st.todayKey,
     weekly_seconds:num(st.week,604800),week_start_key:st.weekKey,streak:num(sk.n,36500),streak_end:sk.end,best_streak:num(bs,36500),ww,crs:S.crs,...(noGs?{}:{gs}),
@@ -150,6 +150,7 @@ function profRow(final,stay){
 }
 function profPut(force,lite){
   if(!fb.ok||!fb.acct||!S.nick||freeze)return;
+  if(!lite&&lastProfAt&&!force&&S.run&&Date.now()-lastProfAt<300000)return; /* aún no toca publicar: no calcules la fila */
   const{row,sig,now}=profRow(false);
   if(sig===lastProfSig)return;
   if(lite){sb.from('profiles').update(presRow(row)).eq('id',fb.uid).then(()=>{},()=>{});return}
@@ -449,7 +450,7 @@ async function logout(){
 
 
 function members(){
-  const tk=dk(),wk=dk(weekFri()),now=Date.now(),out=[];
+  const tk=dk(),wk=dk(weekFri()),now=Date.now(),out=[],hatIds=new Set(HATS.map(h=>h.id)),bgIds=new Set(BGS.map(b=>b.id));
   new Set([...Object.keys(fb.users),...Object.keys(fb.pres),...(S.nick&&fb.uid?[fb.uid]:[])]).forEach(id=>{
     const me=id===fb.uid,u={...fb.users[id],...fb.pres[id]};
     /* Sin conexión en tiempo real (pantalla apagada, móvil en el bolsillo…):
@@ -457,12 +458,12 @@ function members(){
        - si solo estaba «En línea» sin estudiar, pasa a desconectado en cuanto se pierde su conexión. */
     if(!me&&!fb.pres[id]&&u.online){const fresh=now-Math.max(+u.updatedAt||0,+u.since||0)<STUDY_TTL*1000;
       if(!(u.active&&fresh)&&(fb.presReady||now-(+u.lastSeen||0)>7*60e3||!fresh)){u.online=false;u.active=null;u.since=0}}
-    if(me&&S.nick){const st=stats(),sk=streakCur();Object.assign(u,{streak:sk.n,streakEnd:sk.end,bestStreak:streakBest(sk.n),nickname:S.nick,avatarColor:S.color,totalSeconds:st.total,todaySeconds:st.today,todayDateKey:tk,weeklySeconds:st.week,weekStartKey:wk,gs:gsOut(),online:fb.ok,active:S.run?SUBJ[S.run].n:null,since:S.run?now+off-S.cur*1000:null,lastSeen:now,updatedAt:now})}
+    if(me&&S.nick){const st=stats(),sk=streakCur(),bs=streakBest(sk.n);Object.assign(u,{streak:sk.n,streakEnd:sk.end,bestStreak:bs,nickname:S.nick,avatarColor:S.color,totalSeconds:st.total,todaySeconds:st.today,todayDateKey:tk,weeklySeconds:st.week,weekStartKey:wk,gs:gsOut(st,sk,bs),online:fb.ok,active:S.run?SUBJ[S.run].n:null,since:S.run?now+off-S.cur*1000:null,lastSeen:now,updatedAt:now})}
     if(!u.nickname||!NICK_RE.test(String(u.nickname)))return;
     if(!u.online&&now-(u.updatedAt||0)>30*864e5)return;           // usuarios fantasma
     const extra=(!me&&u.online&&u.active)?Math.min(STUDY_TTL,Math.max(0,(now+off-(Math.max(+u.updatedAt||0,+u.since||0)||now+off))/1000)):0; // frescura de datos ajenos
-    const globalDl=u.gs?Object.values(u.gs)[0]?.dl:null,gq=u.gs?Number(Object.values(u.gs)[0]?.q):-1,gh=u.gs?Object.values(u.gs)[0]?.h:'',gk=u.gs?Object.values(u.gs)[0]?.k:'',gx=tagClean(u.gs?Object.values(u.gs)[0]?.x:'');
-    out.push({tag:gx,hat:HATS.some(h=>h.id===gh)?gh:'',bg:BGS.some(b=>b.id===gk)?gk:'',eq:Number.isInteger(gq)&&gq>=0?gq:null,id,me,nick:String(u.nickname).slice(0,20),color:COLORS.includes(u.avatarColor)?u.avatarColor:COLORS[0],on:!!u.online,act:u.online?u.active:null,since:+u.since||0,seen:+u.lastSeen||+u.updatedAt||0,
+    const gs0=u.gs?Object.values(u.gs)[0]:null,globalDl=gs0?.dl,gq=Number(gs0?.q),gh=gs0?.h||'',gk=gs0?.k||'',gx=tagClean(gs0?.x||'');
+    out.push({tag:gx,hat:hatIds.has(gh)?gh:'',bg:bgIds.has(gk)?gk:'',eq:Number.isInteger(gq)&&gq>=0?gq:null,id,me,nick:String(u.nickname).slice(0,20),color:COLORS.includes(u.avatarColor)?u.avatarColor:COLORS[0],on:!!u.online,act:u.online?u.active:null,since:+u.since||0,seen:+u.lastSeen||+u.updatedAt||0,
       daily:(u.todayDateKey===tk?num(u.todaySeconds,86400):0)+extra,weekly:(u.weekStartKey===wk?num(u.weeklySeconds):0)+extra,total:num(u.totalSeconds)+extra,
       streak:liveStreak(u),best:Math.max(num(u.bestStreak,36500),liveStreak(u)),dl:parseDl(globalDl)});
   });return out;
