@@ -189,4 +189,11 @@ function rkgPoint(e){
   holdUI(1500);
 }
 document.addEventListener('pointerdown',rkgPoint);
-document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)rkgPoint(e)});
+/* pointermove se coalesce con rAF: como mucho un repunte por frame, con el último evento */
+let rkgMv=0,rkgMvEv=null;
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'&&!e.buttons)return;
+  rkgMvEv=e;
+  if(rkgMv)return;
+  rkgMv=requestAnimationFrame(()=>{rkgMv=0;const ev=rkgMvEv;rkgMvEv=null;if(ev)rkgPoint(ev)});
+});
