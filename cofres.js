@@ -120,6 +120,7 @@ function cofPlace(keys){
   return i>=0&&i<room?i+1:0;
 }
 function cofCheck(){
+  if(document.hidden)return; /* con la pestaña en segundo plano no se consulta la nube ni se enseña nada; al volver, el listener de abajo lo relanza */
   if(cofBusy||!S.nick||!fb.ok||!S.cof)return;
   if(fb.acct&&!fb.pulled)return; /* espera a traer de la nube lo que ya se abrió en otros dispositivos */
   const end=dk(weekFri()),ws=weekFri();ws.setDate(ws.getDate()-7);const wk=dk(ws),wkeys=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);return dk(d)});
@@ -135,6 +136,7 @@ function cofCheck(){
   save(true);syncProgress(true);cofShowNext();
 }
 setInterval(cofCheck,20e3);setTimeout(cofCheck,4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(cofCheck,800)}); /* al volver a la pestaña: repartir/enseñar lo que quedó encolado */
 
 /* ---------- Sorteo: rareza según el cofre, y dentro de ella algo que aún no tengas (si ya lo tienes todo, sube de rareza) ---------- */
 const cofItem=(daily,x)=>({type:daily?'hat':'card',id:x.id,name:x.n.replace(/ \(animado\)$/,''),rar:x.r,anim:!!x.a});
@@ -183,7 +185,7 @@ async function cofShowNext(){
   /* En la vista mini (panel del notch, ?view=mini) la ventana del cofre no cabe y no se podía cerrar ni pulsar «Reclamar»:
      ahí no se enseña. El cofre sigue esperando y sale al abrir MatEstudi completo (botón ⤢). */
   if(document.documentElement.classList.contains('mini')){if(S.cof&&S.cof.q.length&&!cofMiniTold){cofMiniTold=true;toast('🎁 Tienes un cofre esperando: ábrelo en MatEstudi completo (⤢)',5000)}return}
-  if(cofPeek||Date.now()<cofHold||!S.cof||!S.cof.q.length||document.querySelector('.cx-ov')||($('#dlg')&&$('#dlg').open))return;
+  if(document.hidden||cofPeek||Date.now()<cofHold||!S.cof||!S.cof.q.length||document.querySelector('.cx-ov')||($('#dlg')&&$('#dlg').open))return;
   const c=S.cof.q[0],daily=c.id[0]==='d';
   /* ¿ya se abrió en otro dispositivo? entonces no se vuelve a enseñar */
   if(!cofNoSql&&fb.ok&&sb&&fb.uid){
