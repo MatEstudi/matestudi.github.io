@@ -41,13 +41,13 @@ function tlOut(){
 /* ----- datos de cada persona ----- */
 function rkgSrc(m){
   if(m.me){
-    const days={};Object.keys(S.hist).forEach(k=>{days[k]=day(k)});
+    const days={},h=S.hist;Object.keys(h).forEach(k=>{days[k]=(h[k]&&h[k].t)||0});
     return {slots:tlDay,days,extra:0,pub:Date.now()};
   }
   const u=fb.users[m.id]||{},gs=Object.values(u.gs||{}),tl={},days={};
   const raw=(gs.find(x=>x&&Array.isArray(x.tl))||{}).tl||[];
   raw.slice(0,TL_DAYS).forEach(x=>{const[k,l]=String(x).split('|');const o=tl[k]={};String(l||'').split(',').forEach(p=>{const[i,v]=p.split(':').map(Number);if(i>=0&&i<96&&v>0)o[i]=Math.min(TL_SLOT,v*60)})});
-  (Array.isArray(u.ww)?u.ww:[]).forEach(w=>{if(!w||!/^\d{4}-\d{2}-\d{2}$/.test(w.k)||!Array.isArray(w.d))return;w.d.forEach((v,i)=>{const s=num(v,86400);if(s)days[dk(addD(kd(w.k),i))]=s})});
+  (Array.isArray(u.ww)?u.ww:[]).forEach(w=>{if(!w||!/^\d{4}-\d{2}-\d{2}$/.test(w.k)||!Array.isArray(w.d))return;const x=kd(w.k);for(let i=0;i<w.d.length;i++){const s=num(w.d[i],86400);if(s)days[dk(x)]=s;x.setDate(x.getDate()+1)}});
   const dl=parseDl((gs.find(x=>x&&x.dl)||{}).dl);
   Object.keys(dl).forEach(k=>{days[k]=Math.max(days[k]||0,dl[k]*60)});
   const today=u.todayDateKey===dk()?num(u.todaySeconds,86400):0;
@@ -55,9 +55,10 @@ function rkgSrc(m){
   return {slots:k=>tl[k]||{},days,extra:Math.max(0,m.daily-today),pub:Math.min(Date.now(),u.updatedAt||Date.now())};
 }
 const dayT=k=>kd(k).getTime()+DAY_OFF; /* las 4:00 con las que empieza el día k */
+const rkgKeyList=(first,now)=>{const keys=[],d=new Date(first);for(;d.getTime()<=now;d.setDate(d.getDate()+1))keys.push(dk(lnow(d.getTime())));return keys};
 /* Puntos [instante, segundos acumulados]. unk = hasta cuándo no se sabe a qué hora estudió (línea discontinua) */
-function rkgKnots(m,range,now,first){
-  const src=rkgSrc(m),total=m[range],pv=Math.max(0,total-src.extra),P=[];let unk=0,last=0,begin=0;
+function rkgKnots(m,range,now,first,src,keys,keyEnds){
+  src=src||rkgSrc(m);const total=m[range],pv=Math.max(0,total-src.extra),P=[];let unk=0,last=0,begin=0;
   const add=(t,v)=>{last=Math.max(last,Math.min(t,now));P.push([last,v])};
   const slotsOf=(k,from,to)=>Object.entries(src.slots(k)).map(([i,v])=>[+i,v]).filter(([i])=>i>=from&&i<to).sort((a,b)=>a[0]-b[0]);
   const sum=a=>a.reduce((x,y)=>x+y[1],0);
@@ -78,10 +79,10 @@ function rkgKnots(m,range,now,first){
     list.forEach(x=>{const s=sum(x.L),g=s>x.d?x.d/s:1,a=x.i===0?first:dayT(x.k);
       add(a,cum);walk(x.k,x.L,cum,g);cum+=x.d;add(Math.min(dayT(x.k)+864e5,Math.max(src.pub,a)),cum)});
   }else{
-    const keys=[];for(let t=first;t<=now;t=addD(new Date(t),1).getTime())keys.push(dk(lnow(t)));
-    const s=keys.reduce((a,k)=>a+(src.days[k]||0),0),f=s>pv?pv/s:1;
+    const ks=keys||rkgKeyList(first,now);
+    const s=ks.reduce((a,k)=>a+(src.days[k]||0),0),f=s>pv?pv/s:1;
     let cum=pv-s*f;add(first,cum);
-    keys.forEach(k=>{cum+=(src.days[k]||0)*f;add(dayT(k)+864e5,cum)});
+    ks.forEach((k,i)=>{cum+=(src.days[k]||0)*f;add(keyEnds?keyEnds[i]:dayT(k)+864e5,cum)});
   }
   if(src.extra){add(now-src.extra*1000,pv)}
   add(now,total);
@@ -89,8 +90,9 @@ function rkgKnots(m,range,now,first){
 }
 function rkgAt(P,t){
   if(t<=P[0][0])return P[0][1];
-  for(let i=P.length-1;i>=0;i--)if(P[i][0]<=t){const a=P[i],b=P[i+1];return !b?a[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]||1)}
-  return P[0][1];
+  let lo=0,hi=P.length-1;
+  while(lo<hi){const mid=(lo+hi+1)>>1;if(P[mid][0]<=t)lo=mid;else hi=mid-1}
+  const a=P[lo],b=P[lo+1];return !b?a[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]||1);
 }
 function rkgData(ms,range){
   const now=Date.now();
@@ -98,15 +100,17 @@ function rkgData(ms,range){
   if(top.length>RKG_MAX){const me=top.slice(RKG_MAX).find(m=>m.me);top=top.slice(0,me?RKG_MAX-1:RKG_MAX);if(me)top.push(me)}
   if(!top.length)return null;
   let first=0;
+  const srcs=new Map();
   if(range==='weekly')first=weekFri().getTime()+CUT*6e4+DAY_OFF;
   if(range==='total'){
     const min=dayT(dk(addD(lnow(now),1-RKG_WIN)));let old=now;
-    top.forEach(m=>{Object.entries(rkgSrc(m).days).forEach(([k,v])=>{if(v>0&&dayT(k)<old)old=dayT(k)})});
+    top.forEach(m=>{const src=rkgSrc(m);srcs.set(m,src);Object.entries(src.days).forEach(([k,v])=>{if(v>0&&dayT(k)<old)old=dayT(k)})});
     first=Math.max(min,Math.min(old,dayT(dk())-864e5));
   }
+  const keyList=range==='total'?rkgKeyList(first,now):null,keyEnds=keyList&&keyList.map(k=>dayT(k)+864e5);
   const used=new Set(),rows=top.map(m=>{
     const color=[m.color,...RKG_PAL].find(c=>!used.has(c))||m.color;used.add(color);
-    return {m,color,...rkgKnots(m,range,now,first)};
+    return {m,color,...rkgKnots(m,range,now,first,srcs.get(m),keyList,keyEnds)};
   });
   let x0=first;
   if(range==='daily'){
@@ -175,10 +179,13 @@ function rkgPoint(e){
   const svg=e.target.closest&&e.target.closest('.rkg-svg');if(!svg||!rkgD)return;
   const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*RKG_W;
   rkgF=Math.max(0,Math.min(1,(x-RKG_L)/(RKG_W-RKG_L-RKG_R)));
-  const j=rkgIdx(rkgD),cur=svg.querySelector('.rkg-cur'),cx=rkgX(rkgD,rkgD.ts[j]).toFixed(1);
-  cur.style.display='';cur.setAttribute('d',`M${cx} ${RKG_T}V${RKG_H-RKG_B}`);
-  rkgF=j===rkgD.n?null:j/rkgD.n;
-  svg.parentNode.querySelector('.rkg-leg').innerHTML=rkgLegend(rkgD);
+  const j=rkgIdx(rkgD);rkgF=j===rkgD.n?null:j/rkgD.n;
+  if(svg._rgkJ!==j){
+    svg._rgkJ=j;
+    const cur=svg.querySelector('.rkg-cur'),cx=rkgX(rkgD,rkgD.ts[j]).toFixed(1);
+    cur.style.display='';cur.setAttribute('d',`M${cx} ${RKG_T}V${RKG_H-RKG_B}`);
+    svg.parentNode.querySelector('.rkg-leg').innerHTML=rkgLegend(rkgD);
+  }
   holdUI(1500);
 }
 document.addEventListener('pointerdown',rkgPoint);
