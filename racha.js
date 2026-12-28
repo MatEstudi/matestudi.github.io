@@ -111,14 +111,14 @@ setInterval(redRefresh,5000);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-red-use]');if(b&&!b.disabled)redUse(+b.dataset.redUse)});
 
 /* Racha actual: días, día en que empezó y qué se ha reclamado en ella */
-function rwState(){
-  const sk=streakCur(),n=sk.n;let start='';
+function rwState(sk){
+  sk=sk||streakCur();const n=sk.n;let start='';
   if(n){const e=kd(sk.end);e.setDate(e.getDate()-(n-1));start=dk(e)}
   const got=(S.rw&&S.rw.c&&S.rw.c[start])||[];
   const pend=[];for(let d=RW_STEP;d<=n;d+=RW_STEP)if(!got.includes(d)&&!(RW_FIX[d]&&RW_FIX[d].soon))pend.push(d);
   return {n,start,got,pend};
 }
-const rwPending=()=>{try{return rwState().pend.length}catch(e){return 0}};
+const rwPending=sk=>{try{return rwState(sk).pend.length}catch(e){return 0}};
 const rwRand=d=>d>30&&!RW_FIX[d];
 /* Premio al azar de los días 35, 40, 45…: 'red' = reductor, o el id del cofre */
 function rwRoll(){const r=Math.random()*100,p=a=>a[Math.floor(Math.random()*a.length)];return r<60?'red':r<90?p(['d3','s3']):p(['d1','s2'])}

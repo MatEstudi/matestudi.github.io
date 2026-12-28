@@ -67,8 +67,12 @@ const isPre=(d=lnow())=>d.getDay()===5&&d.getHours()*60+d.getMinutes()<CUT;
 const weekFri=()=>{const d=lnow(),s=new Date(d);s.setHours(0,0,0,0);s.setDate(s.getDate()-(d.getDay()+2)%7-(isPre(d)?7:0));return s};
 const qOf=(v,ids)=>ids.reduce((a,i)=>a+((v.q&&v.q[i])||0),0);
 function wkSecs(ids){
-  const s=weekFri(),a=dk(s),z=dk(new Date(s.getFullYear(),s.getMonth(),s.getDate()+7));let w=0;
-  Object.entries(S.hist).forEach(([d,v])=>{if(d<a||d>z)return;const t=ids.reduce((x,i)=>x+(v[i]||0),0),q=qOf(v,ids);w+=d===a?t-q:d===z?q:t});
+  const s=weekFri(),a=dk(s),y=s.getFullYear(),m=s.getMonth(),d0=s.getDate();let w=0;
+  for(let i=0;i<8;i++){
+    const d=dk(new Date(y,m,d0+i)),v=S.hist[d];if(!v)continue;
+    const t=ids.reduce((x,id)=>x+(v[id]||0),0),q=qOf(v,ids);
+    w+=i===0?t-q:i===7?q:t;
+  }
   return Math.max(0,w);
 }
 const hm=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} h ${m} min`:`${m} min`};

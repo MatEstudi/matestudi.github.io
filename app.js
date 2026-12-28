@@ -3,7 +3,8 @@ const DARKQ=matchMedia('(prefers-color-scheme: dark)');DARKQ.addEventListener('c
 const MINI=document.documentElement.classList.contains('mini'); /* ?view=mini: vista compacta para el panel del notch (app de Mac) */
 function setAcc(){const r=document.documentElement;r.dataset.t=(MINI||DARKQ.matches)?'dark':'light';r.style.setProperty('--acc',SUBJ[S.sel].c)}
 function paint(){
-  const st=stats(),gD=S.goalD*3600,gW=S.goalW*3600,t=$('#tm');if(!t)return;
+  const t=$('#tm');if(!t)return;
+  const st=stats(),gD=S.goalD*3600,gW=S.goalW*3600;
   t.textContent=clock(S.mode==='free'?S.cur:S.rem);
   const circ=2*Math.PI*45,frac=ringFrac(),pg=$('#pg');
   if(frac<ringPrev){pg.style.transition='none';pg.style.strokeDashoffset=circ*(1-frac);pg.getBoundingClientRect();pg.style.transition=''}
@@ -13,11 +14,11 @@ function paint(){
   const pd=Math.min(100,st.today/gD*100),pw=Math.min(100,st.week/gW*100);
   $('#v-today').textContent=hm(st.today);$('#gbar').style.width=pd+'%';$('#gtxt').textContent=`${Math.round(pd)}% de ${S.goalD} h`;$('#gbar').dataset.val=hm(st.today);$('#gbar').dataset.pct=Math.round(pd);
   $('#v-week').textContent=hm(st.week);$('#wbar').style.width=pw+'%';$('#wtxt').textContent=`${Math.round(pw)}% de ${S.goalW} h`;$('#wbar').dataset.val=hm(st.week);$('#wbar').dataset.pct=Math.round(pw);
-  const sk=streakCur();
+  const sk=streakCur(),rc=redCtx();
   $('#v-streak').textContent=dias(sk.n);$('#stk-ico').classList.toggle('off',!sk.n);
-  $('#stk-card').style.cssText=fireVar(sk.n);$('#stk-card').classList.toggle('rwdot',rwPending()>0); /* punto: hay recompensas de racha por reclamar */
-  {const ql=qual(st.todayKey);$('#stk-note').textContent=st.today>=ql?'':`Faltan ${Math.ceil((ql-st.today)/60)} min`}
-  const ck=$('#stk-chk');if(ck){const mo=monday(),tk=dk(),hh=[...Array(7)].map((_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const k=dk(d),ok=day(k)>=qual(k),no=!ok&&k<tk; /* ✕ = día ya terminado sin llegar al mínimo (hoy aún se puede) */return `<span class="${ok?'ok':no?'no':''}${k===tk?' hoy':''}" title="${ok?'Racha cumplida':no?'Día no completado':'Sin racha'}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');if(ck._h!==hh){ck._h=hh;ck.innerHTML=hh}}
+  $('#stk-card').style.cssText=fireVar(sk.n);$('#stk-card').classList.toggle('rwdot',rwPending(sk)>0); /* punto: hay recompensas de racha por reclamar */
+  {const ql=qualCtx(st.todayKey,rc);$('#stk-note').textContent=st.today>=ql?'':`Faltan ${Math.ceil((ql-st.today)/60)} min`}
+  const ck=$('#stk-chk');if(ck){const mo=monday(),tk=dk(),hh=[...Array(7)].map((_,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const k=dk(d),ok=day(k)>=qualCtx(k,rc),no=!ok&&k<tk; /* ✕ = día ya terminado sin llegar al mínimo (hoy aún se puede) */return `<span class="${ok?'ok':no?'no':''}${k===tk?' hoy':''}" title="${ok?'Racha cumplida':no?'Día no completado':'Sin racha'}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');if(ck._h!==hh){ck._h=hh;ck.innerHTML=hh}}
   if((S.view==='group'||S.view==='stats')&&tick5%10===0&&document.activeElement.tagName!=='INPUT')softRender();
 }
 const ringFrac=()=>S.mode==='free'?(S.cur%3600)/3600:1-S.rem/POMO[S.phase];
