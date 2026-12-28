@@ -106,8 +106,10 @@ function redBody(){
   return `<small class="redst">${st}</small><div class="adsl">${rows}</div>${on?'<small class="redst">Guárdalos para otro día.</small>':''}`;
 }
 const redSection=()=>`<div class="redw" data-redw>${redBody()}</div>`;
-function redRefresh(){document.querySelectorAll('[data-redw]').forEach(e=>{const h=redBody();if(e._h!==h){e._h=h;e.innerHTML=h}})}
+function redRefresh(){if(document.hidden)return;document.querySelectorAll('[data-redw]').forEach(e=>{const h=redBody();if(e._h!==h){e._h=h;e.innerHTML=h}})}
 setInterval(redRefresh,5000);
+/* al volver a la pestaña, refrescar enseguida (el intervalo de 5 s se salta las pestañas ocultas) */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)redRefresh()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-red-use]');if(b&&!b.disabled)redUse(+b.dataset.redUse)});
 
 /* Racha actual: días, día en que empezó y qué se ha reclamado en ella */
