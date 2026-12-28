@@ -1,6 +1,7 @@
 /* ---------- Interfaz ---------- */
 const DARKQ=matchMedia('(prefers-color-scheme: dark)');DARKQ.addEventListener('change',()=>setAcc());
 const MINI=document.documentElement.classList.contains('mini'); /* ?view=mini: vista compacta para el panel del notch (app de Mac) */
+const DF={dm:new Intl.DateTimeFormat('es',{day:'numeric',month:'short'}),wdm:new Intl.DateTimeFormat('es',{weekday:'short',day:'numeric',month:'short'}),wdlm:new Intl.DateTimeFormat('es',{weekday:'long',day:'numeric',month:'short'}),my:new Intl.DateTimeFormat('es',{month:'long',year:'numeric'})};
 function setAcc(){const r=document.documentElement;r.dataset.t=(MINI||DARKQ.matches)?'dark':'light';r.style.setProperty('--acc',SUBJ[S.sel].c)}
 function paint(){
   const t=$('#tm');if(!t)return;
@@ -44,8 +45,8 @@ function statsView(){
   const td=lnow();td.setHours(0,0,0,0);
   const ds=n===30?[...Array(new Date(td.getFullYear(),td.getMonth()+1,0).getDate())].map((_,i)=>new Date(td.getFullYear(),td.getMonth(),i+1))
     :[...Array(7)].map((_,i)=>{const d=n?weekFri():new Date(td);d.setDate(d.getDate()+i-(n?0:6));return d});
-  const vals=ds.map(d=>day(dk(d))),pastN=ds.filter(d=>d<=td).length,dm1=d=>d.toLocaleDateString('es',{day:'numeric',month:'short'});
-  const rl=n===30?ds[0].toLocaleDateString('es',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase()):`${n?'Semana':'Últimos 7 días:'} del ${dm1(ds[0])} al ${dm1(ds[6])}`.replace('días: del','días:');
+  const vals=ds.map(d=>day(dk(d))),pastN=ds.filter(d=>d<=td).length,dm1=d=>DF.dm.format(d);
+  const rl=n===30?DF.my.format(ds[0]).replace(/^./,c=>c.toUpperCase()):`${n?'Semana':'Últimos 7 días:'} del ${dm1(ds[0])} al ${dm1(ds[6])}`.replace('días: del','días:');
   const mx=Math.max(gD,...vals),act=vals.filter(v=>v>0),avg=act.length?act.reduce((a,b)=>a+b,0)/act.length:0,hit=vals.filter(v=>v>=gD).length;
   const tot=Math.max(1,st.total);
   const lbl=(d,i)=>n<30?'DLMXJVS'[d.getDay()]:(d.getDate()===1||d.getDate()%5===0||d.getTime()===td.getTime()?d.getDate():'');
@@ -68,7 +69,7 @@ function hoursCard(){
 }
 function sessCard(){
   const L=S.sess.slice(0,10),tk=dk(),yk=dk(addD(lnow(),-1));
-  return `<h2>Sesiones recientes</h2><div class="card">${L.length?L.map(x=>{const k=dk(lnow(x.at)),dy=k===tk?'Hoy':k===yk?'Ayer':new Date(x.at).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
+  return `<h2>Sesiones recientes</h2><div class="card">${L.length?L.map(x=>{const k=dk(lnow(x.at)),dy=k===tk?'Hoy':k===yk?'Ayer':DF.wdm.format(new Date(x.at));
     return `<div class="ses"><span><b style="color:${SUBJ[x.s].c}">${esc(SUBJ[x.s].n)}</b><br><small>${dy} · ${hhmm(x.at-x.d*1000)}–${hhmm(x.at)} · ${esc(x.n||'Libre')}</small><button type="button" class="sest${x.t?' has':''}" data-ses="${sesKey(x)}">${x.t?'📝 '+esc(x.t):'+ Añadir qué hiciste'}</button></span><b>${hm(x.d)}</b></div>`}).join(''):'<div class="empty" style="padding:10px">Aún no hay sesiones. Se guardan al terminar una de al menos 10 s.</div>'}</div>`;
 }
 /* ¿Qué has hecho en esta sesión? Sale al pulsar «Terminar» y al tocar una sesión reciente. Se guarda con tu progreso: no se publica en la comunidad. */
@@ -288,7 +289,7 @@ function wrapView(ms){
   wrapLast=null;
   const now=new Date(),cs=wkStart(lnow()),ut=addD(cs,6);ut.setHours(14,0,0,0);if(WRAP_SECS){wrapT0=wrapT0||Date.now()+WRAP_SECS*1000;ut.setTime(wrapT0)}const unl=now>=ut,latest=unl?cs:addD(cs,-7);
   wrapOff=Math.min(7,Math.max(0,wrapOff));
-  const st=addD(latest,-7*wrapOff),en=addD(st,6),dm=d=>d.toLocaleDateString('es',{day:'numeric',month:'short'});
+  const st=addD(latest,-7*wrapOff),en=addD(st,6),dm=d=>DF.dm.format(d);
   let h='';
   if(!unl){
     wrapReveal=true; /* si el contador estaba en marcha, al llegar a cero toca el botón Comenzar aunque la semana ya se hubiera visto */
@@ -419,7 +420,7 @@ function commView(ms){
   <div class="cmmsg ${st}">${msg}</div></div>`;
   const risk=!done&&cs.n>0&&late,nTxt=cs.n>=CG_LOOK?CG_LOOK+'+':cs.n;
   const chk=[...Array(7)].map((_,i)=>{const d=addD(lnow(),i-6),k=dk(d),ok=cs.ok(k),no=!ok&&k<k0; /* últimos 7 días: hoy a la derecha */
-    return `<span class="${ok?'ok':no?'no':''}${k===k0?' hoy':''}" data-cmd="${k}" data-sec="${Math.floor(cs.secOf(k))}" role="button" tabindex="0" aria-label="${d.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'short'})}: ${hm(cs.secOf(k))}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');
+    return `<span class="${ok?'ok':no?'no':''}${k===k0?' hoy':''}" data-cmd="${k}" data-sec="${Math.floor(cs.secOf(k))}" role="button" tabindex="0" aria-label="${DF.wdlm.format(d)}: ${hm(cs.secOf(k))}"><i>${ok?'✓':no?'✕':''}</i>${'DLMXJVS'[d.getDay()]}</span>`}).join('');
   h+=`<div class="card fire cm${cs.n?' lit':''}${cs.n>=7?' hot':''}${risk?' risk':''}" style="--fo:${cs.n?.18:.08}"><svg class="bgf" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg>
   <div class="cmbig"><svg class="fl${cs.n?'':' off'}" viewBox="0 0 24 24" aria-hidden="true"><use href="#flameB"/></svg><span>${nTxt}</span><small>${cs.n===1?'día':'días'} de racha comunitaria</small></div>
   <div class="cmsub${risk?' warn':''}">${done?'Hoy ya suma a la racha.':risk?'⚠️ Se rompe si no llegáis hoy.':'Llegad al objetivo hoy para '+(cs.n?'mantenerla':'empezarla')+'.'}</div>
@@ -687,7 +688,7 @@ const hideDayTip=()=>{if(dayTip){dayTip.remove();dayTip=null;dayTipK=null}clearT
 function showDayTip(col){
   const cm=col.dataset.cmd,k=cm||col.dataset.wd,same=dayTipK===k;hideDayTip();if(same)return; /* cm: casilla de la racha comunitaria (solo las horas) */
   const v=S.hist[k]||{},rows=IDS.filter(i=>(v[i]||0)>0).sort((a,b)=>v[b]-v[a]),tot=day(k);
-  const t=kd(k).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'short'});
+  const t=DF.wdlm.format(kd(k));
   dayTip=document.createElement('div');dayTipK=k;dayTip.className='stat-tooltip day-tip';
   dayTip.innerHTML=`<strong>${cap1(t)}</strong><b>${hm(cm?+col.dataset.sec:tot)}</b>`+(cm?'':rows.length?rows.map(i=>`<div class="dtr"><i style="background:${SUBJ[i].c}"></i><span>${esc(SUBJ[i].n)}</span><em>${hm(v[i])}</em></div>`).join(''):'<br><small>Sin estudio</small>');
   document.body.append(dayTip);
