@@ -7,9 +7,9 @@
      una nueva se borran las versiones anteriores del mismo archivo para no engordar la caché.
    - El install lee index.html y precachea los recursos que referencia, además de los fondos que
      enlaza style.css. Así la app funciona offline desde la primera visita.
-   - Al activarse una versión nueva de sw.js se borran todas las cachés antiguas (incluidas las del
-     service worker anterior). */
-const CACHE_NAME = 'matestudi-v4';
+   - Al activarse una versión nueva de sw.js se borran las cachés antiguas, salvo que la nueva haya
+     quedado vacía (precache falló), en cuyo caso se conservan como respaldo offline. */
+const CACHE_NAME = 'matestudi-v2.4';
 const SHELL_URL = new URL('./index.html', self.location).href;
 const SHELL_PATH = new URL(SHELL_URL).pathname;
 const SCOPE_PATH = new URL('./', self.location).pathname;
@@ -96,17 +96,40 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((names) => Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const hasShell = await cache.match(SHELL_URL);
+      if (!hasShell) {
+        // La caché nueva quedó vacía (precache falló): NO borrar las antiguas, siguen sirviendo offline.
+        console.warn('SW: caché nueva sin index.html; se conservan las cachés antiguas.');
+        return;
+      }
+      const names = await caches.keys();
+      await Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name)));
+    } catch (error) {
+      console.warn('SW: error al activar:', error);
+    }
+    await self.clients.claim();
+  })());
 });
 
 async function shellFallback() {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(SHELL_URL);
-  if (cached) return cached;
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    let cached = await cache.match(SHELL_URL);
+    if (cached) return cached;
+    // Respaldo: cualquier caché antigua que aún tenga el shell (la nueva quedó vacía).
+    const names = await caches.keys();
+    for (const name of names) {
+      if (name === CACHE_NAME) continue;
+      try {
+        const other = await caches.open(name);
+        cached = await other.match(SHELL_URL);
+        if (cached) return cached;
+      } catch (error) {}
+    }
+  } catch (error) {}
   return new Response(
     '<!doctype html><meta charset="utf-8"><title>Sin conexión</title><p>MatEstudi necesita conexión la primera vez que se abre.</p>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
@@ -130,10 +153,14 @@ async function handleShell(request) {
 
 /* Caché primero con revalidación en segundo plano para recursos estáticos propios. */
 async function handleAsset(event) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(event.request);
+  let cache = null;
+  let cached = null;
+  try {
+    cache = await caches.open(CACHE_NAME);
+    cached = await cache.match(event.request);
+  } catch (error) {}
   const network = fetch(event.request).then(async (response) => {
-    if (response.ok && response.status === 200 && response.type === 'basic') {
+    if (cache && response.ok && response.status === 200 && response.type === 'basic') {
       try {
         await cacheAsset(cache, event.request, response.clone());
       } catch (error) {}
