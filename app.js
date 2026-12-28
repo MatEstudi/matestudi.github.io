@@ -221,7 +221,7 @@ const EQ=[
 const fmtN=n=>(n<10?Math.round(n*10)/10:Math.round(n)).toLocaleString('es');
 const WRAP_SECS=0; // pon 5 para probar con una cuenta atrás de 5 segundos; 0 = desbloqueo real los viernes a las 14:00
 let wrapOff=0,wrapT0=0,wrapReveal=false;
-setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(e=>{
+setInterval(()=>{if(document.hidden)return;document.querySelectorAll('[data-cd]').forEach(e=>{
   const r=Math.floor((+e.dataset.cd-Date.now())/1000);
   if(r<=0){if(S.view==='group'&&S.gv==='wrap')render();return}
   const d=Math.floor(r/86400),p=n=>String(n).padStart(2,'0');
@@ -750,7 +750,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 setInterval(()=>{if(S.view==='group'&&!S.run)softRender()},15000); // refresca 'hace X min' aunque tu cronómetro esté parado
-setInterval(()=>document.querySelectorAll('.el[data-s]').forEach(e=>e.textContent=clock((sNow()-e.dataset.s)/1000)),1000);
+setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.el[data-s]').forEach(e=>e.textContent=clock((sNow()-e.dataset.s)/1000))},1000);
 /* Cerrar cualquier diálogo al pulsar en el fondo difuminado (fuera de la caja) */
 (function(){
   const d=$('#dlg');let down=false;
