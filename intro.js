@@ -14,9 +14,9 @@
    · OUT = lo que dura la salida (cuadra con las transiciones de style.css) → total normal ≈ MIN + OUT ≈ 2,2 s.
    «Saltar», Esc, cualquier tecla o tocar la pantalla: salida rápida (SKIP ms). */
 (function(){
-  var R=document.documentElement,KEY='ms_intro',BG='#0b0e1c',
+  const R=document.documentElement,KEY='ms_intro',BG='#0b0e1c',
       MIN=1450,MAX=4000,OUT=750,SKIP=240,SAFE=8000;
-  var show=true;
+  let show=true;
   try{
     show=!R.classList.contains('mini')&&document.visibilityState!=='hidden'&&
       !matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem(KEY);
@@ -25,14 +25,14 @@
   try{sessionStorage.setItem(KEY,'1')}catch(e){}
 
   R.classList.add('ms-intro');
-  var timers=[],ready=false,minOk=false,going=false,gone=false;
+  const timers=[];let ready=false,minOk=false,going=false,gone=false;
   function at(ms,f){timers.push(setTimeout(f,ms))}
   at(SAFE,done); /* red de seguridad: pase lo que pase, a los 8 s ya no está */
 
   /* Barra del navegador / estado del móvil oscura mientras dura (se restaura al acabar) */
-  var metas=[].map.call(document.querySelectorAll('meta[name="theme-color"]'),function(m){var c=m.content;m.content=BG;return [m,c]});
+  const metas=[].map.call(document.querySelectorAll('meta[name="theme-color"]'),function(m){const c=m.content;m.content=BG;return [m,c]});
 
-  function rm(){var el=document.getElementById('ms-intro');if(el)el.remove();return el}
+  function rm(){const el=document.getElementById('ms-intro');if(el)el.remove();return el}
   function leave(fast){
     if(going)return;going=true;
     R.classList.add(fast?'ms-intro-skip':'ms-intro-out');
@@ -69,7 +69,7 @@
   document.addEventListener('DOMContentLoaded',function(){ready=true;if(minOk)leave(false)});
   /* El reloj empieza cuando la animación CSS arranca de verdad (primer fotograma pintado, que puede llegar
      bastante después de este script si style.css tarda); si por lo que sea el evento no llega, 1 s después del primer rAF. */
-  var started=false;
+  let started=false;
   function start(){
     if(started)return;started=true;
     document.removeEventListener('animationstart',onAnim,true);
