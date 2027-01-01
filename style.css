@@ -1417,3 +1417,53 @@ html.mini .avz{padding:12px;border-radius:16px;bottom:8px}html.mini .avz ul,html
 @keyframes reaIn{from{opacity:0;transform:translateY(6px) scale(.94)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.reap{animation:none}}
 @media (max-width:400px){.fc .m0{gap:8px}.fc .m0>.el{font-size:15px}.fc .rea{min-width:28px;height:28px;padding:0 5px}.fc .rea i{font-size:13.5px}.fc .rea b{font-size:11.5px}.fc .m0>.stk{padding:3px 7px 3px 5px}}
+
+/* ===== Misión exclusiva «John Pork» (johnpork.js) ===== */
+[data-pbg=johnpork]{--pbg:url(assets/exclusivo/johnpork.jpg);--pbc:#8d7f80}
+/* La imagen entera, aplanada a la medida de cada tarjeta (sin recortar) */
+.card[data-pbg=johnpork]{background-size:auto,auto,100% 100%,auto!important}
+.m[data-pbg=johnpork]{background-size:auto,100% 100%,auto!important}
+.bgth[data-pbg=johnpork]{background-size:100% 100%,auto}
+/* Botón de la cabecera: discreto, del mismo cristal y alto que el de tu perfil */
+.jpb{position:relative;flex:none;padding:4px;border-radius:50%;background:var(--glass);border:1px solid var(--glass-b);box-shadow:var(--glass-s)}
+.jpb[hidden]{display:none}
+.jpb::after{content:'';position:absolute;inset:-3px} /* zona táctil */
+.jpb img{width:30px;height:30px;border-radius:50%;object-fit:fill;display:block}
+.jpb em{position:absolute;right:-3px;top:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--acc);color:#fff;font:600 10.5px/16px var(--f2);text-align:center;box-shadow:0 0 0 2px var(--bg)}
+/* La pantalla: una llamada entrante, siempre oscura (con cualquier tema) */
+dialog.jpdlg{width:min(430px,94vw);padding:20px 20px 22px;color:#fff;text-align:center;border:1px solid rgba(255,214,120,.5);background:radial-gradient(420px 260px at 50% 0,rgba(255,190,110,.2),transparent 70%),linear-gradient(180deg,#2c1a52,#6b2858 58%,#2a1433);-webkit-backdrop-filter:none;backdrop-filter:none}
+.jpdlg .dx{color:#fff;border-color:rgba(255,255,255,.25);background:rgba(20,8,34,.45)}
+.jp-lim{display:inline-flex;border-radius:99px;overflow:hidden;font:700 13px/1 var(--f1);margin:2px 0 14px;border:1px solid #ffd97a}
+.jp-lim span{padding:7px 12px}.jp-lim span:first-child{background:linear-gradient(100deg,#ffe9a8,#e0a63a);color:#3a1c05}.jp-lim span+span{color:#ffe3a3}
+.jpdlg h2,.jpdlg:has(.dx) h2:first-of-type{margin:0;padding:0;font-size:25px;line-height:1.15;text-wrap:balance}
+.jp-sub{margin:6px auto 0;max-width:34ch;color:rgba(255,255,255,.86);text-wrap:balance}
+/* Tarjeta con marco dorado y reflejo */
+.jp-card{position:relative;margin:18px 0 0;padding:3px;border-radius:20px;background:linear-gradient(115deg,#b7791f,#ffe9a8 22%,#c98a25 42%,#fff6d6 58%,#b7791f 78%,#ffe9a8);background-size:220% 100%;animation:jpGold 6s ease-in-out infinite alternate;box-shadow:0 18px 40px -18px rgba(0,0,0,.8)}
+@keyframes jpGold{to{background-position:100% 0}}
+.jp-in{position:relative;overflow:hidden;aspect-ratio:680/230;border-radius:17px;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--pbg) 0 0/100% 100% no-repeat,var(--pbc);text-shadow:0 1px 3px rgba(8,10,24,.7)}
+.jp-in::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.4) 50%,transparent 58%);transform:translateX(-100%);animation:jpShine 5s ease-in-out infinite}
+@keyframes jpShine{0%,55%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
+.jp-card em{position:absolute;right:14px;top:-11px;text-shadow:none;padding:4px 10px;border-radius:99px;background:#ffd97a;color:#3a1c05;font:700 12px/1.2 var(--f1)}
+.jp-card .cx-cf{top:50%}
+/* Las tres que existen */
+.jp-sl{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.jp-sl li{padding:8px 6px;border-radius:14px;border:1.5px dashed rgba(255,217,122,.65)}
+.jp-sl span{display:block;font-size:12px;color:#ffe3a3}.jp-sl b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 15px var(--f1)}
+.jp-sl .tk{border-style:solid;border-color:transparent;background:rgba(20,8,34,.5)}.jp-sl .tk b{color:rgba(255,255,255,.8)}
+.jp-sl .me{display:block;box-shadow:none;background:linear-gradient(100deg,#ffe9a8,#e0a63a)}.jp-sl .me span,.jp-sl .me b{color:#3a1c05}
+.jp-pg{margin-top:18px}.jp-pg>div:first-child{display:flex;align-items:baseline;gap:6px;margin-bottom:7px}
+.jp-pg b{font:700 20px/1 var(--f1);font-variant-numeric:tabular-nums}.jp-pg span{color:rgba(255,255,255,.8);font-size:14px}
+.jp-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.jp-bar i{height:10px;border-radius:4px;background:rgba(255,255,255,.17);overflow:hidden}.jp-bar u{display:block;height:100%;background:linear-gradient(90deg,#ffe9a8,#f0b23f);transition:width .6s}
+.jp-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;font-size:14px;color:rgba(255,255,255,.86);text-align:left}
+.jp-t b{font:700 16px/1 var(--f1);font-variant-numeric:tabular-nums;color:#ffe3a3;white-space:nowrap}
+.jp-n{margin:12px 0 0;font-size:13px;line-height:1.45;color:rgba(255,255,255,.8);text-wrap:pretty}
+.jp-act{display:flex;justify-content:space-evenly;margin-top:18px}
+.jp-c{display:grid;justify-items:center;gap:7px;width:130px;font-weight:600;font-size:14px;color:#fff}
+.jp-c i{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#f0382d;transition:transform .15s}
+.jp-c svg{width:29px;height:29px;fill:#fff}.jp-c:active i{transform:scale(.94)}
+.jp-c.si i{background:#1fae47;animation:jpPulse 2s ease-out infinite}.jp-c.si svg{transform:rotate(-135deg)}
+@keyframes jpPulse{0%{box-shadow:0 0 0 0 rgba(52,208,88,.65)}80%,100%{box-shadow:0 0 0 18px rgba(52,208,88,0)}}
+.jp-wide{flex:1;padding:14px;border-radius:16px;background:linear-gradient(100deg,#ffe9a8,#e0a63a);color:#3a1c05;font-weight:700}
+.jpdlg :focus-visible{outline-color:#ffe3a3}
+@media(prefers-reduced-motion:reduce){.jp-card,.jp-in::after,.jp-c.si i{animation:none!important}}

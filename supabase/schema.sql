@@ -647,3 +647,51 @@ end $$;
 
 revoke all on function public._react_day(), public.react_list(), public.react_put(uuid, integer) from public, anon, authenticated;
 grant execute on function public.react_list(), public.react_put(uuid, integer) to authenticated;
+
+
+-- 18. MISIÓN EXCLUSIVA «JOHN PORK» (johnpork.js)
+--     Estudia 6 h entre el 1 y el 3 de enero de 2027 y te llevas su tarjeta de perfil. Solo hay 3 en toda la app.
+--     Quién se la lleva se decide aquí y no en el móvil de cada uno: la función comprueba la fecha, las horas guardadas en progress
+--     y las plazas que quedan, de una petición en una (advisory lock), así que dos personas a la vez no pueden coger la misma plaza.
+--     Los clientes no tocan la tabla: solo pasan por las funciones. Se puede ejecutar varias veces sin problema.
+--     Si cambias las horas, los días o la fecha límite, cámbialos también en JPK (johnpork.js).
+create table if not exists public.johnpork_claims (
+  slot smallint primary key check (slot between 1 and 3),
+  uid uuid not null unique references auth.users(id) on delete cascade,
+  ts timestamptz not null default now()
+);
+alter table public.johnpork_claims enable row level security;
+revoke all on public.johnpork_claims from anon, authenticated;
+
+-- Plazas ocupadas (s = número, n = nombre) y la mía, si la tengo
+create or replace function public.johnpork_state() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'mine', (select c.slot from johnpork_claims c where c.uid = auth.uid()),
+    'who', (select coalesce(jsonb_agg(jsonb_build_object('s', c.slot, 'n', coalesce(p.nickname, '')) order by c.slot), '[]'::jsonb)
+              from johnpork_claims c left join profiles p on p.id = c.uid))
+   where auth.uid() is not null;
+$$;
+
+-- Pedir la tarjeta. Devuelve {r: 'ok' | 'mine' | 'full' | 'closed' | 'hours', slot}
+create or replace function public.johnpork_claim() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); n smallint; secs bigint;
+begin
+  if me is null or coalesce((auth.jwt()->>'is_anonymous')::boolean, false) then raise exception 'account required'; end if;
+  perform pg_advisory_xact_lock(hashtext('johnpork_claims'));
+  select slot into n from johnpork_claims where uid = me;
+  if found then return jsonb_build_object('r', 'mine', 'slot', n); end if;
+  if now() >= timestamptz '2027-01-04 00:00:00+01' then return jsonb_build_object('r', 'closed'); end if;
+  select min(g) into n from generate_series(1, 3) g where not exists (select 1 from johnpork_claims c where c.slot = g);
+  if n is null then return jsonb_build_object('r', 'full'); end if;
+  select coalesce(sum(case when x.t ~ '^[0-9]{1,5}$' then least(x.t::int, 86400) else 0 end), 0) into secs
+    from progress p, unnest(array['2027-01-01', '2027-01-02', '2027-01-03']) d(k), lateral (select p.data #>> array['hist', d.k, 't'] as t) x
+   where p.uid = me;
+  if secs < 6 * 3600 then return jsonb_build_object('r', 'hours', 'secs', secs); end if;
+  insert into johnpork_claims (slot, uid) values (n, me);
+  return jsonb_build_object('r', 'ok', 'slot', n);
+end $$;
+
+revoke all on function public.johnpork_state(), public.johnpork_claim() from public, anon, authenticated;
+grant execute on function public.johnpork_state(), public.johnpork_claim() to authenticated;

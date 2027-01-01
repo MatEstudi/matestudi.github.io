@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MatEstudi</title>
 <!-- Aviso «Nueva versión» (avisos.js): sale solo cuando cambia este número o cualquier ?v= de abajo. En «novedades» va lo que se lee en el aviso, separado por | -->
-<meta name="app-version" content="23">
-<meta name="novedades" content="El Recap muestra las stats de tus asignaturas y a toda la comunidad junta|Al terminar una sesión puedes apuntar qué has hecho|Manda ánimos 👏 a tus amigos desde su perfil en Comunidad|El reductor de 60 min ahora completa la racha del día|Tus reductores de racha están en Perfil y ajustes">
+<meta name="app-version" content="24">
+<meta name="novedades" content="Misión exclusiva: estudia 6 h antes del 3 de enero y consigue la tarjeta de John Pork (solo 3 personas)|El Recap muestra las stats de tus asignaturas y a toda la comunidad junta|Al terminar una sesión puedes apuntar qué has hecho|Manda ánimos 👏 a tus amigos desde su perfil en Comunidad|El reductor de 60 min ahora completa la racha del día|Tus reductores de racha están en Perfil y ajustes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -24,7 +24,7 @@
 <script src="intro.js?v=12"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=Noto+Sans+Math&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <!-- Intro cinematográfica: solo se ve con html.ms-intro (lo decide intro.js); al acabar, intro.js la quita del DOM -->
@@ -43,6 +43,7 @@
   <header>
     <div class="logo"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.3 8.1C15.4 6.9 13.9 6.2 12.2 6.2C9.7 6.2 8 7.5 8 9.1C8 10.7 9.6 11.6 12 12C9.5 12.3 7.8 13.2 7.8 14.9C7.8 16.6 9.6 17.9 12.2 17.9C14 17.9 15.4 17.3 16.3 16.1"/></svg></i>MatEstudi</div>
     <div class="tools">
+      <button type="button" class="jpb" id="jpb" aria-label="Misión exclusiva: tarjeta de John Pork" hidden><img src="assets/exclusivo/johnpork.jpg" alt="" width="30" height="30"><em aria-hidden="true">3</em></button>
       <button class="me" id="me" aria-label="Perfil y ajustes"><div class="av" id="meav"></div><span id="mename"></span></button>
     </div>
   </header>
@@ -62,12 +63,13 @@
 <script src="core.js?v=22"></script>
 <script src="backend.js?v=18"></script>
 <script src="quiz.js?v=13"></script>
-<script src="cofres.js?v=15"></script>
+<script src="cofres.js?v=16"></script>
 <script src="racha.js?v=17"></script>
 <script src="live.js?v=13"></script>
 <script src="reacciones.js?v=3"></script>
 <script src="avisos.js?v=2"></script>
 <script src="grafica.js?v=3"></script>
+<script src="johnpork.js?v=2"></script>
 <script src="app.js?v=25"></script>
 </body>
 </html>

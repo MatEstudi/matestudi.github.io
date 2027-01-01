@@ -8,6 +8,9 @@ const COF_BGS=[{"id":"pizarra","n":"Pizarra","r":1,"a":false},{"id":"galaxia","n
 const COF_RN=["Común","Raro","Épico","Legendario"];
 COF_HATS.forEach(h=>HATS.push({id:h.id,n:h.n,cof:1,how:'Sale en los cofres de sombreros del podio semanal ('+COF_RN[h.r].toLowerCase()+')',own:()=>cofHas('h',h.id)}));
 COF_BGS.forEach(b=>BGS.push({id:b.id,n:b.n,cof:1,how:'Sale en los cofres dorados del podio semanal ('+COF_RN[b.r].toLowerCase()+')',own:()=>cofHas('k',b.id)}));
+/* Tarjetas exclusivas: no salen en ningún cofre (johnpork.js) */
+const COF_EXC=[{id:'johnpork',n:'John Pork (edición limitada)',how:'Misión exclusiva de enero de 2027 (solo 3 personas)'}];
+COF_EXC.forEach(b=>BGS.push({...b,own:()=>cofHas('k',b.id)}));
 
 window.CHEST={
  /* cofres por tipo y puesto: colores de la madera, del metal y de la gema */
@@ -99,7 +102,7 @@ const cofHas=(t,id)=>!!(S.cof&&Array.isArray(S.cof[t])&&S.cof[t].includes(id));
 function cofClean(v){
   const o=v&&typeof v==='object'?v:{},ids=(a,ok)=>[...new Set((Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&ok(x)))];
   const q=(Array.isArray(o.q)?o.q:[]).filter(x=>x&&CHEST[x.id]&&COF_PER.test(x.per)&&(x.per[0]==='d')===(x.id[0]==='d')).map(x=>({id:x.id,per:x.per,...(x.w?{w:1}:{})})).slice(0,10);
-  return {h:ids(o.h,x=>COF_HATS.some(h=>h.id===x)),k:ids(o.k,x=>COF_BGS.some(b=>b.id===x)),q,o:ids(o.o,x=>COF_PER.test(x)).sort().slice(-80),
+  return {h:ids(o.h,x=>COF_HATS.some(h=>h.id===x)),k:ids(o.k,x=>COF_BGS.some(b=>b.id===x)||COF_EXC.some(b=>b.id===x)),q,o:ids(o.o,x=>COF_PER.test(x)).sort().slice(-80),
     c:{d:/^\d{4}-\d{2}-\d{2}$/.test(o.c&&o.c.d)?o.c.d:'',w:/^\d{4}-\d{2}-\d{2}$/.test(o.c&&o.c.w)?o.c.w:''}};
 }
 /* Dos dispositivos: se suman los objetos; un cofre abierto en cualquiera de los dos ya no vuelve a la cola */
